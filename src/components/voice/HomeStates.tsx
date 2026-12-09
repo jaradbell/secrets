@@ -13,9 +13,19 @@
  *   a separate tab. Rows are doorways when the host wires them (1C).
  *   Connect — the first-run connect-apps state, still reachable since
  *   there's always another app to wire in.
+ *
+ * Two more states exist for hosts without receipts yet (xy — the
+ * vertical-slot behavior ahead of the receipt objects):
+ *
+ *   Landing — the agent speaks first ("Hi, Jarad — what would you like
+ *   to do today?") with the Files list right under the greeting: the
+ *   projects and loose conversations, one screen.
+ *   Create — the new-project empty state: the decisions the agent can
+ *   run end-to-end (trips, nights out, tickets, purchases, gifts), each
+ *   lane a row you can start from.
  */
 import { AnimatePresence, motion, useMotionValue, useTransform } from 'framer-motion'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import {
   DiningTicket,
   FlightTicket,
@@ -34,11 +44,14 @@ const PULL_COMMIT = 48
 const PULL_FLING = 520
 
 const PAGES = ['upcoming', 'files', 'connect'] as const
-type Page = (typeof PAGES)[number]
+/** Every state a host can mount — PAGES above is just the default set. */
+type Page = (typeof PAGES)[number] | 'landing' | 'create'
 
 const PAGE_LABELS: Record<Page, string> = {
+  landing: 'Home',
   upcoming: 'Upcoming',
   files: 'Files',
+  create: 'New project',
   connect: 'Connect apps',
 }
 
@@ -238,6 +251,89 @@ function ThreadGlyph() {
   )
 }
 
+/** The Projects + Loose threads rows — the Files state's body, shared
+    with the Landing state (same list, under the greeting instead of
+    centered on its own). `delayBase` slots the stagger behind whatever
+    the host renders above it. */
+function FileRows({
+  onOpenProject,
+  onOpenThread,
+  delayBase = 0.12,
+}: {
+  onOpenProject?: (id: string) => void
+  onOpenThread?: (id: string) => void
+  delayBase?: number
+}) {
+  return (
+    <>
+      <SectionLabel>Projects</SectionLabel>
+      <div className="flex flex-col gap-0.5">
+        {PROJECTS.map((p, i) => (
+          <motion.button
+            key={p.id}
+            type="button"
+            onTap={() => onOpenProject?.(p.id)}
+            initial={{ opacity: 0, y: 14 }}
+            animate={{
+              opacity: 1,
+              y: 0,
+              transition: { delay: delayBase + i * 0.05, duration: 0.35, ease: EASE },
+            }}
+            className="flex w-full items-center gap-3.5 rounded-[18px] px-3 py-3.5 text-left outline-none transition-colors duration-150 active:bg-white/50"
+          >
+            <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+              <span className="truncate text-[14.5px] tracking-[-0.01em] text-ink">
+                {p.title}
+              </span>
+              <span className="text-[11.5px] text-ink-secondary">{p.meta}</span>
+            </span>
+            {p.icons.length > 0 ? (
+              <span className="flex shrink-0 -space-x-1.5">
+                {p.icons.map((icon) => (
+                  <span
+                    key={icon}
+                    className="flex size-6 items-center justify-center overflow-hidden rounded-full bg-white shadow-[0_1px_4px_rgba(0,0,0,0.12)] ring-1 ring-white"
+                  >
+                    <img src={icon} alt="" draggable={false} className="size-6 object-contain" />
+                  </span>
+                ))}
+              </span>
+            ) : (
+              <span className="size-6 shrink-0 rounded-full border-[1.5px] border-dashed border-ink/25" />
+            )}
+          </motion.button>
+        ))}
+      </div>
+
+      <div className="pt-5">
+        <SectionLabel>Recent convos</SectionLabel>
+      </div>
+      <div className="flex flex-col gap-0.5">
+        {THREADS.map((t, i) => (
+          <motion.button
+            key={t.id}
+            type="button"
+            onTap={() => onOpenThread?.(t.id)}
+            initial={{ opacity: 0, y: 14 }}
+            animate={{
+              opacity: 1,
+              y: 0,
+              transition: { delay: delayBase + 0.18 + i * 0.05, duration: 0.35, ease: EASE },
+            }}
+            className="flex w-full items-center gap-3.5 rounded-[18px] px-3 py-3 text-left outline-none transition-colors duration-150 active:bg-white/50"
+          >
+            <ThreadGlyph />
+            <span className="min-w-0 flex-1 truncate text-[14px] tracking-[-0.01em] text-ink">
+              {t.title}
+            </span>
+            <span className="shrink-0 text-[11px] text-ink-secondary">{t.time}</span>
+          </motion.button>
+        ))}
+      </div>
+    </>
+  )
+}
+
 function FilesPage({
   onOpenProject,
   onOpenThread,
@@ -251,76 +347,253 @@ function FilesPage({
         {/* Bare rows on the ambient, same language as the trip file's task
             deck — each row is a doorway into its file. */}
         <div className="flex w-full max-w-[330px] flex-col px-4">
-          <SectionLabel>Projects</SectionLabel>
-          <div className="flex flex-col gap-0.5">
-            {PROJECTS.map((p, i) => (
-              <motion.button
-                key={p.id}
-                type="button"
-                onTap={() => onOpenProject?.(p.id)}
-                initial={{ opacity: 0, y: 14 }}
-                animate={{
-                  opacity: 1,
-                  y: 0,
-                  transition: { delay: 0.12 + i * 0.05, duration: 0.35, ease: EASE },
-                }}
-                className="flex w-full items-center gap-3.5 rounded-[18px] px-3 py-3.5 text-left outline-none transition-colors duration-150 active:bg-white/50"
-              >
-                <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                  <span className="truncate text-[14.5px] tracking-[-0.01em] text-ink">
-                    {p.title}
-                  </span>
-                  <span className="text-[11.5px] text-ink-secondary">{p.meta}</span>
-                </span>
-                {p.icons.length > 0 ? (
-                  <span className="flex shrink-0 -space-x-1.5">
-                    {p.icons.map((icon) => (
-                      <span
-                        key={icon}
-                        className="flex size-6 items-center justify-center overflow-hidden rounded-full bg-white shadow-[0_1px_4px_rgba(0,0,0,0.12)] ring-1 ring-white"
-                      >
-                        <img
-                          src={icon}
-                          alt=""
-                          draggable={false}
-                          className="size-6 object-contain"
-                        />
-                      </span>
-                    ))}
-                  </span>
-                ) : (
-                  <span className="size-6 shrink-0 rounded-full border-[1.5px] border-dashed border-ink/25" />
-                )}
-              </motion.button>
-            ))}
-          </div>
+          <FileRows onOpenProject={onOpenProject} onOpenThread={onOpenThread} />
+        </div>
+      </div>
+    </div>
+  )
+}
 
-          <div className="pt-5">
-            <SectionLabel>Loose threads</SectionLabel>
-          </div>
-          <div className="flex flex-col gap-0.5">
-            {THREADS.map((t, i) => (
+/* ── Landing — the agent speaks first, the files sit right under ──────── */
+
+/** One rise per element, top to bottom — the screen composes itself the
+    way it would be spoken (BriefingHome's grammar). */
+function spoken(order: number) {
+  return {
+    initial: { opacity: 0, y: 14 },
+    animate: {
+      opacity: 1,
+      y: 0,
+      transition: { delay: 0.08 + order * 0.08, duration: 0.38, ease: EASE },
+    },
+  }
+}
+
+/** The generic landing — no receipts yet, so no Upcoming pile: just the
+    greeting in the assistant's voice and the projects + conversations
+    list under it. The first of xy's three vertical slots. */
+function LandingPage({
+  onOpenProject,
+  onOpenThread,
+}: {
+  onOpenProject?: (id: string) => void
+  onOpenThread?: (id: string) => void
+}) {
+  return (
+    <div className="flex h-full flex-col px-6 pt-[126px]">
+      {/* The greeting — centered on the frame's axis, two stacked lines
+          (the Google-app landing grammar): the name, then the question. */}
+      <motion.h1
+        {...spoken(0)}
+        className="text-center text-[26px] leading-[1.3] font-medium tracking-[-0.01em] text-ink"
+      >
+        Hi Jarad,
+        <br />
+        what would you like to do?
+      </motion.h1>
+
+      {/* The files below, back on the left edge — rows pulled left so
+          their text lines up with the corner chrome, held off the right
+          edge so the provider marks keep clear air from the notch. */}
+      <div className="mt-10 -ml-3 mr-2 flex flex-col">
+        <FileRows
+          onOpenProject={onOpenProject}
+          onOpenThread={onOpenThread}
+          delayBase={0.28}
+        />
+      </div>
+    </div>
+  )
+}
+
+/* ── Create — the new-project empty state ─────────────────────────────── */
+
+/** The decisions the agent runs end-to-end — each lane a row: what it is,
+    and how far it carries (first look to booked, paid, tracked). The
+    Muse goals/ideas combo, re-aimed at transactions. */
+const CREATE_LANES: {
+  id: string
+  title: string
+  detail: string
+  glyph: ReactNode
+}[] = [
+  {
+    id: 'trip',
+    title: 'Plan a trip',
+    detail: 'Flights, stay, dinners — all booked',
+    glyph: (
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path
+          d="M22 2 11 13M22 2l-7 20-4-9-9-4 20-7Z"
+          stroke="rgba(23,23,23,0.65)"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+    ),
+  },
+  {
+    id: 'night-out',
+    title: 'Book a night out',
+    detail: 'Tables compared, held, and confirmed',
+    glyph: (
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <circle cx="12" cy="12" r="9" stroke="rgba(23,23,23,0.65)" strokeWidth="2" />
+        <circle cx="12" cy="12" r="4" stroke="rgba(23,23,23,0.45)" strokeWidth="2" />
+      </svg>
+    ),
+  },
+  {
+    id: 'tickets',
+    title: 'Get tickets',
+    detail: 'Games and shows at all-in prices',
+    glyph: (
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path
+          d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"
+          stroke="rgba(23,23,23,0.65)"
+          strokeWidth="2"
+          strokeLinejoin="round"
+        />
+        <path
+          d="M13 5v2M13 11v2M13 17v2"
+          stroke="rgba(23,23,23,0.45)"
+          strokeWidth="2"
+          strokeLinecap="round"
+        />
+      </svg>
+    ),
+  },
+  {
+    id: 'purchase',
+    title: 'Make a purchase',
+    detail: 'Options side by side, then checkout',
+    glyph: (
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path
+          d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"
+          stroke="rgba(23,23,23,0.65)"
+          strokeWidth="2"
+          strokeLinejoin="round"
+        />
+        <path d="M3 6h18" stroke="rgba(23,23,23,0.65)" strokeWidth="2" />
+        <path
+          d="M16 10a4 4 0 0 1-8 0"
+          stroke="rgba(23,23,23,0.45)"
+          strokeWidth="2"
+          strokeLinecap="round"
+        />
+      </svg>
+    ),
+  },
+  {
+    id: 'gift',
+    title: 'Find a gift',
+    detail: 'Ideas to doorstep, deadline watched',
+    glyph: (
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <rect
+          x="3"
+          y="8"
+          width="18"
+          height="4"
+          rx="1"
+          stroke="rgba(23,23,23,0.65)"
+          strokeWidth="2"
+        />
+        <path
+          d="M12 8v13M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7"
+          stroke="rgba(23,23,23,0.65)"
+          strokeWidth="2"
+          strokeLinecap="round"
+        />
+        <path
+          d="M7.5 8a2.5 2.5 0 0 1 0-5C11 3 12 8 12 8s1-5 4.5-5a2.5 2.5 0 0 1 0 5"
+          stroke="rgba(23,23,23,0.45)"
+          strokeWidth="2"
+          strokeLinecap="round"
+        />
+      </svg>
+    ),
+  },
+  {
+    id: 'else',
+    title: 'Something else',
+    detail: 'Name the decision — I\u2019ll see it through',
+    glyph: (
+      <span className="block size-[13px] rounded-full border-[2px] border-dashed border-ink/35" />
+    ),
+  },
+]
+
+/** The lane's trailing + — the start affordance, Muse's goals grammar. */
+function PlusGlyph() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path
+        d="M12 5v14M5 12h14"
+        stroke="rgba(23,23,23,0.35)"
+        strokeWidth="2.2"
+        strokeLinecap="round"
+      />
+    </svg>
+  )
+}
+
+/** The second slot — no projects needed to land here: what the agent can
+    take end-to-end, each lane a place to start one. Hosts wire `onLane`
+    when starting a project is real; without it the rows are sketch. */
+function CreatePage({ onLane }: { onLane?: (id: string) => void }) {
+  return (
+    // pt nudges the centered block down off the corner chrome — the list
+    // should sit in the frame's belly, not hang from its header.
+    <div className="flex h-full flex-col justify-center px-6 pt-16">
+      {/* The header — the ask, in the assistant's voice. Same left edge
+          as the landing's greeting (24px in). */}
+      <motion.div {...spoken(0)}>
+        <h2 className="text-[20px] leading-[1.25] font-semibold tracking-[-0.02em] text-ink">
+          Start a project
+        </h2>
+        <p className="mt-1.5 text-[12.5px] leading-[1.45] text-ink-secondary">
+          Tell me what you're deciding and I'll run it end-to-end — from
+          first look to booked, paid, and tracked.
+        </p>
+      </motion.div>
+
+      {/* The lanes — one row per decision the agent can carry. Pulled
+          left so the glyph column hangs into the margin, held off the
+          right edge for the notch (the landing's geometry). */}
+      <div className="mt-5 -ml-3 mr-2 flex flex-col gap-0.5">
+            {CREATE_LANES.map((lane, i) => (
               <motion.button
-                key={t.id}
+                key={lane.id}
                 type="button"
-                onTap={() => onOpenThread?.(t.id)}
+                onTap={() => onLane?.(lane.id)}
                 initial={{ opacity: 0, y: 14 }}
                 animate={{
                   opacity: 1,
                   y: 0,
-                  transition: { delay: 0.3 + i * 0.05, duration: 0.35, ease: EASE },
+                  transition: { delay: 0.18 + i * 0.05, duration: 0.35, ease: EASE },
                 }}
                 className="flex w-full items-center gap-3.5 rounded-[18px] px-3 py-3 text-left outline-none transition-colors duration-150 active:bg-white/50"
               >
-                <ThreadGlyph />
-                <span className="min-w-0 flex-1 truncate text-[14px] tracking-[-0.01em] text-ink">
-                  {t.title}
+                <span className="flex size-[22px] shrink-0 items-center justify-center">
+                  {lane.glyph}
                 </span>
-                <span className="shrink-0 text-[11px] text-ink-secondary">{t.time}</span>
+                <span className="flex min-w-0 flex-1 flex-col gap-px">
+                  <span className="truncate text-[14.5px] tracking-[-0.01em] text-ink">
+                    {lane.title}
+                  </span>
+                  <span className="truncate text-[11.5px] text-ink-secondary">
+                    {lane.detail}
+                  </span>
+                </span>
+                <span className="shrink-0">
+                  <PlusGlyph />
+                </span>
               </motion.button>
             ))}
-          </div>
-        </div>
       </div>
     </div>
   )
@@ -405,8 +678,12 @@ export function HomeStates({
         >
           {pages[page] === 'upcoming' ? (
             <UpcomingPage hideCaptions={hideCaptions} />
+          ) : pages[page] === 'landing' ? (
+            <LandingPage onOpenProject={onOpenProject} onOpenThread={onOpenThread} />
           ) : pages[page] === 'files' ? (
             <FilesPage onOpenProject={onOpenProject} onOpenThread={onOpenThread} />
+          ) : pages[page] === 'create' ? (
+            <CreatePage />
           ) : (
             <div className="flex h-full items-center justify-center">
               <EmptyState />

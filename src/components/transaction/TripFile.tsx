@@ -37,6 +37,9 @@ export type TripReceipt = {
   meta: string
   actions: string[]
   render: () => ReactNode
+  /** Which level-three sheet the zoomed ticket opens. Defaults to `id`;
+      `null` means this receipt stops at the zoom (no sheet authored). */
+  sheetId?: string | null
 }
 
 /** The weekend's artifacts, in trip order — the scoped hand a conversation
@@ -171,12 +174,68 @@ function StatusRing({ state }: { state: TripTask['state'] }) {
   return <span className="size-[22px] shrink-0 rounded-full border-[1.5px] border-ink/25" />
 }
 
+/** The file's ground — the thread softening into a blur, and the ambient
+    gradient pouring up the frame under a milk wash. Shared by the trip
+    file and the wallet shelf (which hosts bare trip files on top of it). */
+export function FileBackdrop({
+  milk = false,
+  onTap,
+}: {
+  /** A touch more milk while a ticket holds the stage. */
+  milk?: boolean
+  onTap?: () => void
+}) {
+  return (
+    <>
+      {/* Backdrop — the thread softens into the background as the blur
+          develops in. Tap to dismiss. */}
+      <motion.div
+        className="absolute inset-0"
+        initial={BACKDROP_HIDDEN}
+        animate={BACKDROP_SHOWN}
+        exit={{ ...BACKDROP_HIDDEN, transition: { duration: 0.38, ease: 'easeIn' } }}
+        transition={{ duration: 0.65, ease: EASE }}
+        onClick={onTap}
+      />
+
+      {/* The ambient gradient pours up the frame — a full-bleed mesh revealed
+          bottom-to-top, milk-washed so the decks stay legible over it. */}
+      <motion.div
+        aria-hidden
+        className="pointer-events-none absolute inset-0"
+        initial={{ clipPath: 'inset(100% 0% 0% 0%)', opacity: 0.6 }}
+        animate={{ clipPath: 'inset(0% 0% 0% 0%)', opacity: milk ? 0.96 : 0.88 }}
+        exit={{
+          clipPath: 'inset(100% 0% 0% 0%)',
+          opacity: 0.4,
+          transition: { duration: 0.38, ease: 'easeIn' },
+        }}
+        transition={{ duration: 0.85, ease: EASE }}
+      >
+        <AmbientShaderBackground veil={false} />
+        {/* Milk wash — heavy up top where the title and fan need quiet,
+            thinning toward the bottom so the mesh's color owns the floor. */}
+        <div
+          className="absolute inset-0"
+          style={{
+            background:
+              'linear-gradient(to bottom, rgba(255,255,255,0.9) 0%, rgba(255,255,255,0.62) 34%, rgba(255,255,255,0.3) 60%, rgba(255,255,255,0.06) 85%, rgba(255,255,255,0) 100%)',
+          }}
+        />
+      </motion.div>
+    </>
+  )
+}
+
 export function TripFile({
   title = 'Sisters Birthday Weekend',
   caption = 'Jul 25 – 27',
   receipts = RECEIPTS,
   tasks = [],
   initialReceiptId,
+  bare = false,
+  onBack,
+  backLabel = 'Back',
   onJumpToThread,
   onStartThread,
   onViewInThread,
@@ -194,6 +253,14 @@ export function TripFile({
       that lead to one receipt (the briefing's stubs). Swiping still
       cycles the whole hand from there. */
   initialReceiptId?: string
+  /** Hosted on someone else's ground (the wallet shelf): skip the blur
+      and the ambient pour — the host already laid them down. Outside taps
+      still step back through `onClose`. */
+  bare?: boolean
+  /** Renders a back pill in the top-left corner — the way up to whatever
+      opened this file (the wallet shelf). */
+  onBack?: () => void
+  backLabel?: string
   /** An in-flight task was tapped — close and land on its turn. */
   onJumpToThread?: (task: TripTask) => void
   /** An untouched task was tapped — close and open a new seeded thread. */
@@ -222,13 +289,16 @@ export function TripFile({
   }, [deck])
 
   const openSheet = (id: string) => {
+    const receipt = receipts.find((r) => r.id === id)
+    const sheetId = receipt?.sheetId === undefined ? id : receipt.sheetId
+    if (!sheetId) return
     const viewport = document.getElementById('app-viewport')
     const ticket = document.querySelector(`[data-trip-ticket="${id}"]`)
     if (!viewport || !ticket) return
     const v = viewport.getBoundingClientRect()
     const t = ticket.getBoundingClientRect()
     setSheet({
-      id,
+      id: sheetId,
       origin: {
         top: t.top - v.top,
         left: t.left - v.left,
@@ -266,44 +336,49 @@ export function TripFile({
 
   return (
     <div className="absolute inset-0 z-30">
-      {/* Backdrop — the thread softens into the background as the blur
-          develops in. Tap to dismiss. */}
-      <motion.div
-        className="absolute inset-0"
-        initial={BACKDROP_HIDDEN}
-        animate={BACKDROP_SHOWN}
-        exit={{ ...BACKDROP_HIDDEN, transition: { duration: 0.38, ease: 'easeIn' } }}
-        transition={{ duration: 0.65, ease: EASE }}
-        // Outside taps step back one level: expanded ticket first, then out.
-        onClick={() => (expanded ? setExpanded(false) : onClose())}
-      />
-
-      {/* The ambient gradient pours up the frame — a full-bleed mesh revealed
-          bottom-to-top, milk-washed so the decks stay legible over it. */}
-      <motion.div
-        aria-hidden
-        className="pointer-events-none absolute inset-0"
-        initial={{ clipPath: 'inset(100% 0% 0% 0%)', opacity: 0.6 }}
-        // A touch more milk while a ticket holds the stage.
-        animate={{ clipPath: 'inset(0% 0% 0% 0%)', opacity: expanded ? 0.96 : 0.88 }}
-        exit={{
-          clipPath: 'inset(100% 0% 0% 0%)',
-          opacity: 0.4,
-          transition: { duration: 0.38, ease: 'easeIn' },
-        }}
-        transition={{ duration: 0.85, ease: EASE }}
-      >
-        <AmbientShaderBackground veil={false} />
-        {/* Milk wash — heavy up top where the title and fan need quiet,
-            thinning toward the bottom so the mesh's color owns the floor. */}
+      {/* Outside taps step back one level: expanded ticket first, then out.
+          A bare file sits on its host's ground, so it only needs the
+          tap-catcher. */}
+      {bare ? (
         <div
           className="absolute inset-0"
-          style={{
-            background:
-              'linear-gradient(to bottom, rgba(255,255,255,0.9) 0%, rgba(255,255,255,0.62) 34%, rgba(255,255,255,0.3) 60%, rgba(255,255,255,0.06) 85%, rgba(255,255,255,0) 100%)',
-          }}
+          onClick={() => (expanded ? setExpanded(false) : onClose())}
         />
-      </motion.div>
+      ) : (
+        <FileBackdrop
+          milk={expanded}
+          onTap={() => (expanded ? setExpanded(false) : onClose())}
+        />
+      )}
+
+      {/* The way back up — only when something above opened this file. */}
+      {onBack && (
+        <motion.button
+          type="button"
+          onClick={onBack}
+          className="absolute left-4 z-10 flex h-8 items-center gap-1 rounded-full border border-black/10 bg-white/70 pr-3 pl-2 text-[12px] font-medium text-ink backdrop-blur-[8px] outline-none"
+          style={{ top: 'calc(var(--safe-top) + 19px)' }}
+          initial={{ opacity: 0, x: -8 }}
+          animate={{
+            opacity: 1,
+            x: 0,
+            transition: { delay: 0.22, duration: 0.4, ease: EASE },
+          }}
+          exit={{ opacity: 0, x: -6, transition: { duration: 0.18, ease: 'easeIn' } }}
+          whileTap={{ scale: 0.96 }}
+        >
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path
+              d="m15 5-7 7 7 7"
+              stroke="currentColor"
+              strokeWidth="2.5"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+          {backLabel}
+        </motion.button>
+      )}
 
       {/* Title block — what this file is, caption tracking the held deck. */}
       <motion.div
@@ -329,7 +404,7 @@ export function TripFile({
             className="mt-0.5 text-[11.5px] text-ink-secondary"
           >
             {deck === 'receipts'
-              ? `${receipts.length} receipts · ${caption}`
+              ? `${receipts.length} ${receipts.length === 1 ? 'receipt' : 'receipts'} · ${caption}`
               : `${tasks.length} tasks · ${doneCount} done`}
           </motion.p>
         </AnimatePresence>

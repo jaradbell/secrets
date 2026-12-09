@@ -1,0 +1,60 @@
+import { chromium } from 'playwright-core'
+const browser = await chromium.launch({ executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' })
+const page = await browser.newPage({ viewport: { width: 1280, height: 1000 } })
+const clip = async () => { const f = await page.locator('#app-viewport').boundingBox(); return { x: f.x, y: f.y, width: f.width, height: f.height } }
+const shot = async (name) => page.screenshot({ path: `screens/transaction-2fh/${name}.png`, clip: await clip() })
+
+// ── 2F: no speed bump — Book & pay completes the transaction ──────────
+await page.goto('http://localhost:49488/#transaction-2f', { waitUntil: 'networkidle' })
+await page.waitForTimeout(1500)
+await page.locator('[data-flight-card]').first().click()
+await page.waitForTimeout(1000)
+await shot('2f-1-details')
+await page.getByRole('button', { name: /Book & pay/ }).click()
+await page.waitForTimeout(800)
+await shot('2f-2-booking')
+await page.waitForTimeout(2200)
+await shot('2f-3-receipt')
+// Done back to the thread's resolved keepsake
+await page.getByRole('button', { name: 'Done' }).click().catch(() => page.getByText('Done', { exact: true }).click())
+await page.waitForTimeout(1400)
+await shot('2f-4-thread-resolved')
+
+// ── 2H: draft stop because passengers are missing ──────────────────────
+await page.goto('http://localhost:49488/#transaction-2h', { waitUntil: 'networkidle' })
+await page.reload({ waitUntil: 'networkidle' })
+await page.waitForTimeout(1500)
+await page.locator('[data-flight-card]').first().click()
+await page.waitForTimeout(1000)
+await page.getByText('Book this flight', { exact: true }).click()
+await page.waitForTimeout(2200)
+await shot('2h-1-draft-missing')
+// The CTA asks for the missing fact
+await page.getByRole('button', { name: 'Select passengers to continue' }).click()
+await page.waitForTimeout(700)
+await shot('2h-2-passenger-sheet')
+await page.getByRole('button', { name: '2', exact: true }).click()
+await page.waitForTimeout(700)
+await shot('2h-3-draft-complete')
+// One tap — the default Apple Pay lane
+await page.getByRole('button', { name: /Pay · \$/ }).click()
+await page.waitForTimeout(700)
+await shot('2h-4-applepay-sheet')
+await page.getByText('Confirm with Face ID').click()
+await page.waitForTimeout(2600)
+await page.waitForTimeout(2200)
+await shot('2h-5-receipt')
+
+// The Change stop under the CTA
+await page.goto('http://localhost:49488/#transaction-2h', { waitUntil: 'networkidle' })
+await page.reload({ waitUntil: 'networkidle' })
+await page.waitForTimeout(1500)
+await page.locator('[data-flight-card]').first().click()
+await page.waitForTimeout(1000)
+await page.getByText('Book this flight', { exact: true }).click()
+await page.waitForTimeout(2200)
+await page.getByRole('button', { name: 'Change', exact: true }).click()
+await page.waitForTimeout(600)
+await shot('2h-6-change-lanes')
+await browser.close()
+console.log('done')

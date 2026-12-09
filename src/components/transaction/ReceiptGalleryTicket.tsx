@@ -179,25 +179,47 @@ function Barcode({ seed, color }: { seed: string; color: string }) {
 
 /* ── The tickets ──────────────────────────────────────────────────────── */
 
-/** Flight — the stacked-route boarding pass: SFO over EWR, giant. */
-export function FlightTicket({ index }: { index: number }) {
+/** Flight — the stacked-route boarding pass: SFO over EWR, giant. Slot
+    props let the wallet deal other itineraries; the gallery's keepsake
+    stays the default. */
+export function FlightTicket({
+  index,
+  carrier = { icon: '/providers/united.png', name: 'United' },
+  flight = 'UA 1128',
+  from = { code: 'SFO', name: 'San Francisco International' },
+  to = { code: 'EWR', name: 'Newark Liberty International' },
+  date = 'Jul 25',
+  gate = 'F13',
+  seat = '33L',
+  departs = '6:10 AM',
+  field = 'linear-gradient(160deg, #0A1045 0%, #16226E 55%, #2438C9 130%)',
+}: {
+  index: number
+  carrier?: { icon: string; name: string }
+  flight?: string
+  from?: { code: string; name: string }
+  to?: { code: string; name: string }
+  date?: string
+  gate?: string
+  seat?: string
+  departs?: string
+  /** The carrier's field — payload-bound paint. */
+  field?: string
+}) {
   return (
-    <Ticket
-      index={index}
-      style={{ background: 'linear-gradient(160deg, #0A1045 0%, #16226E 55%, #2438C9 130%)' }}
-    >
+    <Ticket index={index} style={{ background: field }}>
       <div className="flex items-center justify-between px-6 pt-5">
-        <Provider icon="/providers/united.png" name="United" sub="UA 1128" ink="#ffffff" />
+        <Provider icon={carrier.icon} name={carrier.name} sub={flight} ink="#ffffff" />
         <span className="text-[10px] tracking-[0.14em] text-white/55 uppercase">Boarding</span>
       </div>
       <div className="mt-4 border-t border-white/15" />
 
       <div className="flex flex-col items-center pt-7 pb-2">
         <span className="text-[58px] leading-none font-extrabold tracking-[-0.02em] text-white">
-          SFO
+          {from.code}
         </span>
         <span className="mt-2.5 text-[9.5px] tracking-[0.22em] text-white/50 uppercase">
-          San Francisco International
+          {from.name}
         </span>
       </div>
 
@@ -219,20 +241,20 @@ export function FlightTicket({ index }: { index: number }) {
 
       <div className="flex flex-col items-center pt-2 pb-6">
         <span className="text-[58px] leading-none font-extrabold tracking-[-0.02em] text-white">
-          EWR
+          {to.code}
         </span>
         <span className="mt-2.5 text-[9.5px] tracking-[0.22em] text-white/50 uppercase">
-          Newark Liberty International
+          {to.name}
         </span>
       </div>
 
       <div className="mx-6 border-t border-white/15" />
       <div className="grid grid-cols-4 gap-x-2 px-6 pt-4 pb-5">
         {[
-          { l: 'Date', v: 'Jul 25' },
-          { l: 'Gate', v: 'F13' },
-          { l: 'Seat', v: '33L' },
-          { l: 'Departure', v: '6:10 AM' },
+          { l: 'Date', v: date },
+          { l: 'Gate', v: gate },
+          { l: 'Seat', v: seat },
+          { l: 'Departure', v: departs },
         ].map((f) => (
           <div key={f.l} className="flex flex-col items-center gap-1 text-center">
             <span className="text-[9.5px] tracking-[0.14em] text-white/50 uppercase">{f.l}</span>
@@ -256,12 +278,20 @@ export function DiningTicket({
   date = 'Sat, 25 Jul 2026',
   time = '7:30 PM',
   party = 2,
+  photo = '/places/valette.jpg',
+  locality = 'Healdsburg, CA',
+  table = "Chef's",
+  conf = 'VLT-8127',
 }: {
   index: number
   place?: string
   date?: string
   time?: string
   party?: number
+  photo?: string
+  locality?: string
+  table?: string
+  conf?: string
 }) {
   return (
     <Ticket
@@ -270,7 +300,7 @@ export function DiningTicket({
     >
       <div className="relative h-[230px]" style={{ background: '#2A1215' }}>
         <img
-          src="/places/valette.jpg"
+          src={photo}
           alt=""
           draggable={false}
           className="absolute inset-0 size-full object-cover"
@@ -286,7 +316,7 @@ export function DiningTicket({
             {place}
           </p>
           <p className="mt-1.5 text-[10px] tracking-[0.2em] text-white/70 uppercase">
-            Healdsburg, CA
+            {locality}
           </p>
         </div>
       </div>
@@ -305,8 +335,8 @@ export function DiningTicket({
             ],
             [
               { l: 'Party', v: String(party) },
-              { l: 'Table', v: "Chef's" },
-              { l: 'Conf', v: 'VLT-8127' },
+              { l: 'Table', v: table },
+              { l: 'Conf', v: conf },
             ],
           ]}
           ink="#ffffff"
@@ -419,20 +449,45 @@ export function RideTicket({ index }: { index: number }) {
 
 /** Hotel — the kept element: photo hero, oval date badge, paper stub,
     barcode. Bold sans now, Expedia by logo. */
-export function HotelTicket({ index }: { index: number }) {
+export function HotelTicket({
+  index,
+  name = 'Hotel Healdsburg',
+  photo = '/receipts/photos/hotel-pool.jpg',
+  dates = 'Jul 25 – 27',
+  sub = 'Two nights · King room · Garden view',
+  checkIn = 'Jul 25',
+  checkOut = 'Jul 27',
+  room = 'King',
+  guests = '2',
+  conf = 'EXP-99231',
+  barcode = 'EXP-99231-HEALDSBURG-KING',
+}: {
+  index: number
+  name?: string
+  photo?: string
+  dates?: string
+  sub?: string
+  checkIn?: string
+  checkOut?: string
+  room?: string
+  guests?: string
+  conf?: string
+  /** Barcode seed — the bar pattern is hashed from it. */
+  barcode?: string
+}) {
   const ink = '#232A36'
   return (
     <Ticket index={index} style={{ background: '#C9CFDA' }}>
       <div className="relative h-[210px]" style={{ background: ink }}>
         <img
-          src="/receipts/photos/hotel-pool.jpg"
+          src={photo}
           alt=""
           draggable={false}
           className="absolute inset-0 size-full object-cover"
         />
         <ProviderPill icon="/providers/expedia.png" name="Expedia" />
         <span className="absolute bottom-5 left-1/2 -translate-x-1/2 -rotate-6 rounded-full border-[1.5px] border-white/90 bg-black/30 px-3.5 py-1 text-[12px] font-bold tracking-[0.14em] whitespace-nowrap text-white uppercase backdrop-blur-[3px]">
-          Jul 25 – 27
+          {dates}
         </span>
       </div>
 
@@ -441,28 +496,28 @@ export function HotelTicket({ index }: { index: number }) {
       <div className="flex flex-col gap-4 px-6 pt-5 pb-5">
         <div>
           <p className="text-[21px] leading-tight font-extrabold tracking-[-0.01em]" style={{ color: ink }}>
-            Hotel Healdsburg
+            {name}
           </p>
           <p className="mt-0.5 text-[12px]" style={{ color: 'rgba(35,42,54,0.62)' }}>
-            Two nights · King room · Garden view
+            {sub}
           </p>
         </div>
         <FieldRows
           rows={[
             [
-              { l: 'Check-in', v: 'Jul 25' },
-              { l: 'Check-out', v: 'Jul 27' },
+              { l: 'Check-in', v: checkIn },
+              { l: 'Check-out', v: checkOut },
             ],
             [
-              { l: 'Room', v: 'King' },
-              { l: 'Guests', v: '2' },
-              { l: 'Nº', v: 'EXP-99231' },
+              { l: 'Room', v: room },
+              { l: 'Guests', v: guests },
+              { l: 'Nº', v: conf },
             ],
           ]}
           ink={ink}
           labelInk="rgba(35,42,54,0.55)"
         />
-        <Barcode seed="EXP-99231-HEALDSBURG-KING" color={ink} />
+        <Barcode seed={barcode} color={ink} />
       </div>
     </Ticket>
   )

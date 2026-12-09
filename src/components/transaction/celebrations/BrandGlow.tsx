@@ -180,12 +180,16 @@ export function BrandGlow({
   colors,
   at,
   reduced,
+  offset = 0,
 }: {
   /** The airline's brand palette (flightData glowColors). */
   colors: string[]
   /** Seconds from mount at which the glow first appears (departure). */
   at: number
   reduced: boolean
+  /** Shifts the flight window the lobe flies by this many seconds
+   *  (9I's establishing hold) — must match FlightRoute's offset. */
+  offset?: number
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
 
@@ -246,7 +250,8 @@ export function BrandGlow({
     const flightEase = cubicBezier(...FLIGHT_EASE)
     const clamp01 = (v: number) => Math.min(1, Math.max(0, v))
 
-    const flightEnd = T.depart + T.flightDur
+    const departAt = offset + T.depart
+    const flightEnd = departAt + T.flightDur
 
     let raf = 0
     const t0 = performance.now()
@@ -257,13 +262,13 @@ export function BrandGlow({
       // (the integral of DRIFT * (1 - e^(-u/tau))).
       let phi: number
       if (t <= flightEnd) {
-        const p = flightEase(clamp01((t - T.depart) / T.flightDur))
+        const p = flightEase(clamp01((t - departAt) / T.flightDur))
         phi = PHI_FROM + (PHI_TO - PHI_FROM) * p
       } else {
         const u = t - flightEnd
         phi = PHI_TO - DRIFT * (u - DRIFT_TAU * (1 - Math.exp(-u / DRIFT_TAU)))
       }
-      const aRaw = reduced ? 1 : clamp01((t - FLIGHT_LAND) / SETTLE)
+      const aRaw = reduced ? 1 : clamp01((t - (offset + FLIGHT_LAND)) / SETTLE)
       gl.uniform1f(uPhi, phi)
       gl.uniform1f(uA, 1 - (1 - aRaw) * (1 - aRaw))
       // Offset so the sites start scattered, not aligned at their phases.
@@ -274,7 +279,7 @@ export function BrandGlow({
     draw()
 
     return () => cancelAnimationFrame(raf)
-  }, [colors, reduced])
+  }, [colors, reduced, offset])
 
   return (
     <motion.canvas

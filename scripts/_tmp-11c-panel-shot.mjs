@@ -1,0 +1,12 @@
+import { chromium } from 'playwright-core'
+const browser = await chromium.launch({ channel: 'chrome', headless: true })
+const page = await browser.newPage({ viewport: { width: 1500, height: 950 } })
+await page.goto('http://localhost:5173/#atom-character-playground')
+await page.waitForTimeout(2200)
+await page.screenshot({ path: 'screens/atom/11c-panel-idle.png' })
+await page.getByRole('button', { name: 'Thinking' }).click()
+await page.getByRole('button', { name: 'Dark', exact: true }).click()
+await page.waitForTimeout(2400)
+await page.screenshot({ path: 'screens/atom/11c-panel-thinking-dark.png' })
+await browser.close()
+console.log('done')

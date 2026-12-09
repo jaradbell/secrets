@@ -11,7 +11,7 @@
  * Every beat is a delay off GAME_T (celebrations/gameTimeline.ts).
  */
 import { motion } from 'framer-motion'
-import { BallCelebration } from './celebrations/BallCelebration'
+import { BallCelebration, type BallVariant } from './celebrations/BallCelebration'
 import { GAME_EASE as EASE, GAME_T as T } from './celebrations/gameTimeline'
 import { gameBooking, venueFor } from './gameBookingStore'
 import type { ReservationSlots } from './reservationFlow'
@@ -32,11 +32,15 @@ const develop = (i: number) => ({
 export function GameTicketReceipt({
   place,
   onDone,
+  variant,
 }: {
   /** The flow's place slot carries the fixture id (see TicketDetailsView). */
   place: string
   slots: ReservationSlots
   onDone: () => void
+  /** The ball act's reading — the Spline make (default) or the lab's
+      orange basketball with the springier drop. */
+  variant?: BallVariant
 }) {
   // The store carries the purchase; the id in `place` is the fallback key.
   const game = gameBooking.game ?? ALL_GAMES.find((g) => g.id === place) ?? ALL_GAMES[0]
@@ -63,7 +67,7 @@ export function GameTicketReceipt({
       exit={{ opacity: 0, transition: { duration: 0.35, ease: [0.4, 0, 0.2, 1] } }}
     >
       <div className="flex h-full flex-col items-center justify-center px-10 text-center">
-        <BallCelebration glowColors={glow} />
+        <BallCelebration glowColors={glow} variant={variant} />
 
         <motion.p {...develop(0)} className="mt-7 text-[22px] font-medium leading-7 text-white">
           You&rsquo;re going

@@ -214,6 +214,37 @@ function Sky({ animate }: { animate: boolean }) {
   )
 }
 
+/**
+ * The destination behind the glass (9I): a photoreal aerial of the city
+ * the booking lands in, slowly growing — the approach — where the sky
+ * version drifts clouds. The haze across the top keeps it reading as a
+ * view from altitude rather than a sticker on the glass.
+ */
+function CityView({ src, animate }: { src: string; animate: boolean }) {
+  return (
+    <div className="absolute inset-0 overflow-hidden">
+      <motion.img
+        src={src}
+        alt=""
+        draggable={false}
+        className="absolute inset-0 h-full w-full object-cover"
+        style={{ willChange: 'transform' }}
+        initial={{ scale: animate ? 1.06 : 1.13 }}
+        animate={{ scale: animate ? 1.2 : 1.13 }}
+        transition={{ duration: 30, ease: 'linear' }}
+      />
+      {/* Altitude haze settling over the skyline's distance. */}
+      <div
+        className="pointer-events-none absolute inset-0"
+        style={{
+          background:
+            'linear-gradient(180deg, rgba(185,215,248,0.28) 0%, rgba(220,238,255,0.1) 30%, rgba(255,255,255,0) 52%)',
+        }}
+      />
+    </div>
+  )
+}
+
 /** How dark the window goes for the check: the view stays faintly visible. */
 const DIM = 0.66
 
@@ -264,20 +295,28 @@ export function FlightPorthole({
   fromCode,
   toCode,
   brandColors,
+  cityImage,
+  hold = 0,
 }: {
   fromCode: string
   toCode: string
   /** The airline's palette — what the wall glows once the check completes. */
   brandColors: string[]
+  /** When set, the shade lifts on this photoreal aerial of the destination
+   *  instead of the procedural sky (9I's city arrival). */
+  cityImage?: string
+  /** Extra seconds the shade stays drawn after the window develops
+   *  (CITY_HOLD for 9I) — every later beat shifts with it. */
+  hold?: number
 }) {
   const reduced = useReducedMotion() ?? false
   // Reduced motion: the route is already flown, so the window dims and the
-  // check draws as soon as the window has developed.
-  const shadeAt = reduced ? T.windowIn + 0.05 : T.shadeUp
-  const dimAt = reduced ? T.windowIn + 0.3 : FLIGHT_LAND
-  const checkAt = reduced ? T.windowIn + 0.5 : T.checkIn
+  // check draws as soon as the window has developed — no hold either.
+  const shadeAt = reduced ? T.windowIn + 0.05 : T.shadeUp + hold
+  const dimAt = reduced ? T.windowIn + 0.3 : FLIGHT_LAND + hold
+  const checkAt = reduced ? T.windowIn + 0.5 : T.checkIn + hold
   // The glow departs with the plane; its lobe rides the frame alongside it.
-  const glowAt = reduced ? checkAt : T.depart
+  const glowAt = reduced ? checkAt : T.depart + hold
   // Daylight on the wall: in with the shade, then out as the window dims —
   // handing the wall to the brand glow.
   const spillIn = shadeAt + 0.15
@@ -293,7 +332,7 @@ export function FlightPorthole({
       transition={{ delay: T.windowIn, duration: T.windowInDur, ease: EASE }}
     >
       {/* The airline's colors behind the frame, flying with the plane. */}
-      <BrandGlow colors={brandColors} at={glowAt} reduced={reduced} />
+      <BrandGlow colors={brandColors} at={glowAt} offset={hold} reduced={reduced} />
 
       {/* Daylight spilling onto the cabin wall once the shade is up. */}
       <motion.div
@@ -340,7 +379,11 @@ export function FlightPorthole({
         className="absolute overflow-hidden"
         style={{ inset: FRAME + WELL, borderRadius: SHAPE }}
       >
-        <Sky animate={!reduced} />
+        {cityImage ? (
+          <CityView src={cityImage} animate={!reduced} />
+        ) : (
+          <Sky animate={!reduced} />
+        )}
 
         {/* Frame depth on the glass, and a diagonal sheen. */}
         <div
@@ -363,7 +406,7 @@ export function FlightPorthole({
         <Dim at={dimAt} instant={reduced} />
 
         {/* Your route, drawn on the glass; the plane flies it. */}
-        <FlightRoute fromCode={fromCode} toCode={toCode} reduced={reduced} />
+        <FlightRoute fromCode={fromCode} toCode={toCode} offset={hold} reduced={reduced} />
 
         <BigCheck at={checkAt} />
 

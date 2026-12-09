@@ -28,6 +28,7 @@ import { MatchStyleProvider } from '../transaction/MatchRing'
 import { ReservationProvider } from '../transaction/reservationFlow'
 import { TransactionView } from '../transaction/TransactionView'
 import { TripFile, WALLET_RECEIPTS } from '../transaction/TripFile'
+import { WalletShelf } from '../transaction/WalletShelf'
 import { GooTransition } from '../voice/GooTransition'
 import { HomeStates } from '../voice/HomeStates'
 import { VoiceControl } from './VoiceControl'
@@ -235,7 +236,14 @@ function ToolNotch({
   )
 }
 
-export function SecretsDemoHome() {
+export function SecretsDemoHome({
+  wallet = 'fan',
+}: {
+  /** Which wallet the drawer's Wallet / Receipts row opens. `fan` is the
+      single cross-conversation hand; `shelf` is 4F's bundles-and-lenses
+      wallet, which also opens on arrival so the prototype lands on it. */
+  wallet?: 'fan' | 'shelf'
+} = {}) {
   const [view, setView] = useState<View>('assistant')
   // The control answers the tap instantly; the faces take their time. So
   // the thumb rides `target` while the screen rides `view` — during the
@@ -286,7 +294,10 @@ export function SecretsDemoHome() {
   // trip-file channel (the dock orb morphs to the X), portaled onto the
   // screen layer so the dock stays live above it.
   const receiptsOpen = useTripFileOpen()
-  useEffect(() => () => tripFileBus.close(), [])
+  useEffect(() => {
+    if (wallet === 'shelf') tripFileBus.open()
+    return () => tripFileBus.close()
+  }, [wallet])
   const [viewport, setViewport] = useState<HTMLElement | null>(null)
   const [screenEl, setScreenEl] = useState<HTMLElement | null>(null)
   useEffect(() => {
@@ -542,15 +553,18 @@ export function SecretsDemoHome() {
           {screenEl &&
             createPortal(
               <AnimatePresence>
-                {receiptsOpen && (
-                  <TripFile
-                    key="board-receipts"
-                    title="Wallet"
-                    caption="all conversations"
-                    receipts={WALLET_RECEIPTS}
-                    onClose={() => tripFileBus.close()}
-                  />
-                )}
+                {receiptsOpen &&
+                  (wallet === 'shelf' ? (
+                    <WalletShelf key="wallet-shelf" />
+                  ) : (
+                    <TripFile
+                      key="board-receipts"
+                      title="Wallet"
+                      caption="all conversations"
+                      receipts={WALLET_RECEIPTS}
+                      onClose={() => tripFileBus.close()}
+                    />
+                  ))}
               </AnimatePresence>,
               screenEl,
             )}

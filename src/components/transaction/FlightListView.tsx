@@ -10,7 +10,7 @@ import { motion } from 'framer-motion'
 import { useEffect, useState } from 'react'
 import { ProgressiveBlur } from '../shared/ProgressiveBlur'
 import { AIRLINES, AIRLINE_FLIGHTS, type AirlineId, type FlightOption } from './flightData'
-import { FlightTicket } from './FlightTicket'
+import { FlightTicket, type RouteLead } from './FlightTicket'
 import { AirlineChips } from './FlightTicket'
 import { useReservationFlow } from './reservationFlow'
 
@@ -78,11 +78,14 @@ export function FlightListView({
   onSelectAirline,
   onClose,
   onSelectFlight,
+  lead,
 }: {
   origin: ListOrigin
   airline: AirlineId
   onSelectAirline: (id: AirlineId) => void
   onClose: () => void
+  /** The route spread's headline on every row — matches the thread's deck. */
+  lead?: RouteLead
   /** 2E: rows become doorways — tapping a ticket drills into that flight
       (the row element carries the morph's origin geometry). */
   onSelectFlight?: (flight: FlightOption, el: Element) => void
@@ -191,11 +194,11 @@ export function FlightListView({
                 aria-label={`View the ${f.departs} flight`}
                 className="w-full px-5 text-left outline-none transition-colors duration-150 active:bg-black/[0.02]"
               >
-                <FlightTicket flight={f} airline={brand} flat />
+                <FlightTicket flight={f} airline={brand} flat lead={lead} />
               </button>
             ) : (
               <div className="px-5">
-                <FlightTicket flight={f} airline={brand} flat />
+                <FlightTicket flight={f} airline={brand} flat lead={lead} />
               </div>
             )}
             {i < flights.length - 1 && <div className="h-px w-full bg-[#f5f5f5]" />}

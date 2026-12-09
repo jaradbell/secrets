@@ -39,6 +39,7 @@ export function ConversationHeader({
   onIslandTap,
   onCollapse,
   scrim = true,
+  showMenu = true,
 }: {
   /** The island names the conversation. Omit it entirely for a conversation
       that isn't a thing yet (an unnamed draft) — no name, no island. */
@@ -51,6 +52,9 @@ export function ConversationHeader({
       Turn it off on floors where nothing scrolls under the header — over
       a bare canvas its whites mismatch and it reads as a ghost band. */
   scrim?: boolean
+  /** The trailing overflow. Hosts that draw their own top-right (5B's
+      pill chrome) pass false so two menus don't stack. */
+  showMenu?: boolean
 }) {
   return (
     <div
@@ -112,15 +116,18 @@ export function ConversationHeader({
         <span aria-hidden="true" />
       )}
 
-      {/* Menu */}
+      {/* Menu — hosts with their own top-right leave this column empty
+          so the center island stays seated. */}
       <div className="flex items-center justify-end gap-1">
-        <GlyphButton label="Menu">
-          <svg width="20" height="20" viewBox="0 0 20 20" fill="#171717" aria-hidden="true">
-            <circle cx="4" cy="10" r="1.7" />
-            <circle cx="10" cy="10" r="1.7" />
-            <circle cx="16" cy="10" r="1.7" />
-          </svg>
-        </GlyphButton>
+        {showMenu && (
+          <GlyphButton label="Menu">
+            <svg width="20" height="20" viewBox="0 0 20 20" fill="#171717" aria-hidden="true">
+              <circle cx="4" cy="10" r="1.7" />
+              <circle cx="10" cy="10" r="1.7" />
+              <circle cx="16" cy="10" r="1.7" />
+            </svg>
+          </GlyphButton>
+        )}
       </div>
     </div>
   )

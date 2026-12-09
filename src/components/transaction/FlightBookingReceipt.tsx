@@ -13,19 +13,21 @@
  */
 import { motion } from 'framer-motion'
 import { FlightPorthole } from './celebrations/FlightPorthole'
-import { CELEBRATION_EASE as EASE, FLIGHT_T as T } from './celebrations/flightTimeline'
-import { AIRLINES, AIRLINE_FLIGHTS } from './flightData'
+import { CELEBRATION_EASE as EASE, CITY_HOLD, FLIGHT_T as T } from './celebrations/flightTimeline'
+import { AIRLINES, AIRLINE_FLIGHTS, type Airline } from './flightData'
 import { flightBooking, paymentLabel } from './flightBookingStore'
+import { cityView } from './flightCityData'
 import type { ReservationSlots } from './reservationFlow'
 
-/** Rows develop once the check has landed on the window. */
-const develop = (i: number) => ({
+/** Rows develop once the check has landed on the window; `off` carries
+ *  9I's establishing hold so the copy keeps pace with the shifted window. */
+const develop = (i: number, off = 0) => ({
   initial: { opacity: 0, filter: 'blur(14px)', y: 12 },
   animate: {
     opacity: 1,
     filter: 'blur(0px)',
     y: 0,
-    transition: { delay: T.textIn + i * 0.09, duration: 0.55, ease: EASE },
+    transition: { delay: T.textIn + off + i * 0.09, duration: 0.55, ease: EASE },
   },
   exit: { opacity: 0, filter: 'blur(10px)', transition: { duration: 0.12 } },
 })
@@ -33,22 +35,45 @@ const develop = (i: number) => ({
 export function FlightBookingReceipt({
   place,
   onDone,
+  view = 'sky',
+  destination,
+  airline: airlineOverride,
 }: {
   /** The flow's place slot carries the flight id (see FlightDraftCard). */
   place: string
   slots: ReservationSlots
   onDone: () => void
+  /** 'city' lifts the shade on a photoreal aerial of the destination (9I)
+   *  instead of the procedural sky. */
+  view?: 'sky' | 'city'
+  /** 9I's destination picker: overrides where the booked flight lands —
+   *  the route copy, the glass codes, and the city behind them follow. */
+  destination?: { city: string; code: string }
+  /** 9I's airline picker: overrides who flew — the badge, the glow colors,
+   *  and the fare switch to that airline's lead flight. */
+  airline?: Airline
 }) {
   // The store carries the booking; the id in `place` is the fallback key.
-  const flight =
-    flightBooking.flight ??
-    Object.values(AIRLINE_FLIGHTS)
-      .flat()
-      .find((f) => f.id === place) ??
-    AIRLINE_FLIGHTS.southwest[0]
-  const airline = flightBooking.airline ?? AIRLINES.find((a) => a.id === 'southwest')!
+  // An airline override swaps in that brand's lead fare wholesale.
+  const booked = airlineOverride
+    ? AIRLINE_FLIGHTS[airlineOverride.id][0]
+    : (flightBooking.flight ??
+      Object.values(AIRLINE_FLIGHTS)
+        .flat()
+        .find((f) => f.id === place) ??
+      AIRLINE_FLIGHTS.southwest[0])
+  const flight = destination
+    ? { ...booked, toCity: destination.city, toCode: destination.code }
+    : booked
+  const airline =
+    airlineOverride ?? flightBooking.airline ?? AIRLINES.find((a) => a.id === 'southwest')!
   const passengers = flightBooking.passengers
-  const total = flightBooking.total || flight.price * passengers
+  const total = airlineOverride
+    ? flight.price * passengers
+    : flightBooking.total || flight.price * passengers
+  // City view holds the drawn shade a beat longer — the cabin establishes
+  // before the destination is revealed — and every later beat shifts along.
+  const hold = view === 'city' ? CITY_HOLD : 0
 
   return (
     <motion.div
@@ -69,13 +94,18 @@ export function FlightBookingReceipt({
           fromCode={flight.fromCode}
           toCode={flight.toCode}
           brandColors={airline.glowColors}
+          cityImage={view === 'city' ? cityView(flight.toCode) : undefined}
+          hold={hold}
         />
 
-        <motion.p {...develop(0)} className="mt-7 text-[22px] font-medium leading-7 text-white">
+        <motion.p
+          {...develop(0, hold)}
+          className="mt-7 text-[22px] font-medium leading-7 text-white"
+        >
           Flight booked
         </motion.p>
 
-        <motion.div {...develop(1)} className="mt-2.5">
+        <motion.div {...develop(1, hold)} className="mt-2.5">
           <p className="text-[15px] leading-snug text-white/85">
             {flight.fromCity} ({flight.fromCode}) &rarr; {flight.toCity} ({flight.toCode})
           </p>
@@ -86,7 +116,7 @@ export function FlightBookingReceipt({
         </motion.div>
 
         <motion.div
-          {...develop(2)}
+          {...develop(2, hold)}
           className="mt-7 flex w-full max-w-[264px] flex-col rounded-[18px] border border-white/10 bg-white/[0.05]"
         >
           <div className="flex items-center justify-between px-4 py-3.5">
@@ -127,7 +157,7 @@ export function FlightBookingReceipt({
         </motion.div>
 
         <motion.button
-          {...develop(3)}
+          {...develop(3, hold)}
           type="button"
           onClick={onDone}
           className="mt-8 flex h-12 w-full max-w-[264px] items-center justify-center rounded-full bg-white text-[14px] font-medium text-ink outline-none transition-transform duration-200 ease-out active:scale-[0.97]"

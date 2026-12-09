@@ -33,6 +33,14 @@ export const FLIGHT_T = {
   textIn: 3.6,
 } as const
 
+/**
+ * 9I's establishing beat: with a real city waiting behind the glass, the
+ * window holds this much longer with the shade still drawn — the cabin
+ * wall and frame get a moment to read before the destination is revealed.
+ * Every beat from the shade lift on shifts by this amount in city view.
+ */
+export const CITY_HOLD = 0.8
+
 /** Fraction of the flight at which the plane has settled onto the destination. */
 export const LAND_FRAC = 0.9
 /** The arrival beat: the destination dot lands, the window dims. */

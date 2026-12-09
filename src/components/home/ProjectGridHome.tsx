@@ -361,7 +361,7 @@ function ThreadRow({
 
 /** The board's sort — active projects, loose-thread conversations, and
     the archive (finished projects, retired threads). */
-type Tab = 'active' | 'conversations' | 'archive'
+export type Tab = 'active' | 'conversations' | 'archive'
 
 const TABS: { id: Tab; label: string }[] = [
   { id: 'active', label: 'Active' },
@@ -373,7 +373,7 @@ const TABS: { id: Tab; label: string }[] = [
     a conversation's), search and sort chips below, then the two-column
     grid of whichever shelf is up. Every card is a doorway into its
     conversation; the project container opens from inside (the island). */
-function ProjectGrid({
+export function ProjectGrid({
   drafts,
   island = true,
   query = '',
@@ -1014,7 +1014,7 @@ function DecideFloor() {
 /** The Projects ingress (5E's home shortcut) — four points holding a
     rectangle's corners, generously spaced: the board reduced to its
     gravity, not a tab. */
-function DotGridGlyph() {
+export function DotGridGlyph() {
   return (
     <svg width="22" height="22" viewBox="0 0 22 22" fill="currentColor" aria-hidden="true">
       <circle cx="5.5" cy="5.5" r="1.9" />
@@ -1033,9 +1033,9 @@ type MenuDest = 'assistant' | Tab
 
 /* ── 5E's board options — the chip that expands (Photos-style) ────────── */
 
-type BoardSort = 'recent' | 'alpha'
-type BoardFilter = 'all' | 'tasks' | 'reservations'
-type BoardView = 'grid' | 'stacked' | 'list'
+export type BoardSort = 'recent' | 'alpha'
+export type BoardFilter = 'all' | 'tasks' | 'reservations'
+export type BoardView = 'grid' | 'stacked' | 'list'
 
 /** One pick — leading check slot (iOS grammar: the mark rides the left
     edge), optional glyph, label. */
@@ -1144,7 +1144,7 @@ function SubmenuHeader({ label, onBack }: { label: string; onBack: () => void })
     shelf picks up top, then Sort / Filter / View doors. Each door swaps
     the panel for that section's own popover (a back header returns).
     Every option is live: they reorder, narrow, and re-shape the board. */
-function BoardOptionsChip({
+export function BoardOptionsChip({
   shelf,
   onShelf,
   sort,

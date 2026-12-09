@@ -57,7 +57,9 @@ export function FlightsView({ title = 'Sisters Birthday Weekend' }: { title?: st
         <AirlineChips active={airline} onSelect={setAirline} />
 
         <div className="mt-1">
-          <FlightTicketStack key={airline} flights={flights} airline={brand} />
+          {/* 8A leads the route spread with the times — when you leave and
+              land is the headline; the airport codes drop to the caption. */}
+          <FlightTicketStack key={airline} flights={flights} airline={brand} lead="time" />
         </div>
 
         <button
@@ -106,6 +108,7 @@ export function FlightsView({ title = 'Sisters Birthday Weekend' }: { title?: st
                 airline={airline}
                 onSelectAirline={setAirline}
                 onClose={() => setListOrigin(null)}
+                lead="time"
               />
             )}
           </AnimatePresence>,

@@ -19,29 +19,56 @@ import { AIRLINES, type Airline, type FlightOption } from './flightData'
     ticket's anatomy is set (not content-grown) the way PlaceCardStack's is. */
 export const TICKET_H = 196
 
-/** One side of the route spread — city over code over time. */
+/** Which fact leads each side of the route spread.
+      code — city over airport code over time (the Figma ticket).
+      time — city over time over airport code: when you leave and land is
+             the headline, where is the caption (8A). */
+export type RouteLead = 'code' | 'time'
+
+/** One side of the route spread — city, then the lead fact, then the
+    other one as its caption. */
 function RouteEnd({
   city,
   code,
   time,
   align,
+  lead,
 }: {
   city: string
   code: string
   time: string
   align: 'start' | 'end'
+  lead: RouteLead
 }) {
+  const caption = 'text-[12px] font-medium tracking-[-0.02em] text-[#6c7278]'
+  const hero = 'text-[22px] leading-[1.2] font-extrabold tracking-[-0.02em] text-[#1a1c1e]'
+  // A whole time ("10:30 AM") set at the hero size runs wider than the
+  // column it sits in, so the clock leads and the meridiem rides its
+  // baseline small — in the ticket's own date/duration style.
+  const [clock, meridiem] = time.split(' ')
   return (
     <div
       className={`flex min-w-0 flex-1 flex-col gap-[5px] whitespace-nowrap ${
         align === 'end' ? 'items-end' : 'items-start'
       }`}
     >
-      <p className="text-[12px] font-medium tracking-[-0.02em] text-[#6c7278]">{city}</p>
-      <p className="text-[22px] leading-[1.2] font-extrabold tracking-[-0.02em] text-[#1a1c1e]">
-        {code}
-      </p>
-      <p className="text-[12px] font-medium tracking-[-0.02em] text-[#6c7278]">{time}</p>
+      <p className={caption}>{city}</p>
+      {lead === 'time' ? (
+        <>
+          <p className={hero}>
+            {clock}
+            {meridiem && (
+              <span className="ml-[3px] text-[12px] tracking-[-0.02em]">{meridiem}</span>
+            )}
+          </p>
+          <p className={caption}>{code}</p>
+        </>
+      ) : (
+        <>
+          <p className={hero}>{code}</p>
+          <p className={caption}>{time}</p>
+        </>
+      )}
     </div>
   )
 }
@@ -51,6 +78,7 @@ export function FlightTicket({
   airline,
   muted = false,
   flat = false,
+  lead = 'code',
 }: {
   flight: FlightOption
   airline: Airline
@@ -59,6 +87,8 @@ export function FlightTicket({
   /** List-row treatment (Figma 2331:83404): the card shell drops — same
       anatomy printed straight on the canvas, rows split by hairlines. */
   flat?: boolean
+  /** The route spread's headline — airport codes (default) or times. */
+  lead?: RouteLead
 }) {
   return (
     <div
@@ -108,7 +138,7 @@ export function FlightTicket({
 
         {/* Route spread — date and duration bracket the plane's track. */}
         <div className="flex w-full items-center">
-          <RouteEnd city={flight.fromCity} code={flight.fromCode} time={flight.departs} align="start" />
+          <RouteEnd city={flight.fromCity} code={flight.fromCode} time={flight.departs} align="start" lead={lead} />
           <div className="flex w-[159px] shrink-0 flex-col items-center gap-[5px]">
             <p className="text-[12px] font-extrabold tracking-[-0.02em] whitespace-nowrap text-[#1a1c1e]">
               {flight.date}
@@ -131,7 +161,7 @@ export function FlightTicket({
               {flight.duration}
             </p>
           </div>
-          <RouteEnd city={flight.toCity} code={flight.toCode} time={flight.arrives} align="end" />
+          <RouteEnd city={flight.toCity} code={flight.toCode} time={flight.arrives} align="end" lead={lead} />
         </div>
 
         {/* Perforation — the ticket's tear line. */}
@@ -171,11 +201,14 @@ export function FlightTicketStack({
   flights,
   airline,
   onSelect,
+  lead,
 }: {
   flights: FlightOption[]
   airline: Airline
   /** Tap on the front ticket (flick still pages). */
   onSelect?: (flight: FlightOption) => void
+  /** The route spread's headline, passed to every ticket in the deck. */
+  lead?: RouteLead
 }) {
   const reduced = useReducedMotion()
   const [current, setCurrent] = useState(0)
@@ -243,7 +276,7 @@ export function FlightTicketStack({
                 touchAction: 'none',
               }}
             >
-              <FlightTicket flight={f} airline={airline} muted={!isFront} />
+              <FlightTicket flight={f} airline={airline} muted={!isFront} lead={lead} />
             </div>
           </motion.div>
         )

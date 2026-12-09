@@ -58,8 +58,13 @@ const SCENE_R = 18.5
 
 type Clock0 = { t0: number }
 
+/** The act's two readings: the shipped black Spline ball, or the same
+    render re-tinted to leather brown-orange with a springier drop. */
+export type BallVariant = 'make' | 'basketball'
+
+
 // ── The Spline-rendered ball, driven frame by frame from here ────────────
-function useSplineBall(t0: number, enabled: boolean) {
+function useSplineBall(t0: number, enabled: boolean, springy: boolean) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const [failed, setFailed] = useState(false)
   useEffect(() => {
@@ -88,8 +93,8 @@ function useSplineBall(t0: number, enabled: boolean) {
           const t = sceneNow(t0)
           // The act is over once the exit completes — stop driving.
           if (t > T.beat + T.fadeDur + 0.2) return
-          const sq = squash(t)
-          ball.position.y = rest.y + ballY(t) * SCENE_R
+          const sq = squash(t, springy)
+          ball.position.y = rest.y + ballY(t, springy) * SCENE_R
           ball.scale.x = rest.sx * (2 - sq)
           ball.scale.y = rest.sy * sq
           ball.scale.z = rest.sz * (2 - sq)
@@ -107,7 +112,7 @@ function useSplineBall(t0: number, enabled: boolean) {
       cancelAnimationFrame(raf)
       app.dispose()
     }
-  }, [t0, enabled])
+  }, [t0, enabled, springy])
   return { canvasRef, failed }
 }
 
@@ -131,14 +136,14 @@ function pebbleTexture() {
   return tex
 }
 
-function StandInBall({ t0 }: Clock0) {
+function StandInBall({ t0, springy }: Clock0 & { springy: boolean }) {
   const bump = useMemo(pebbleTexture, [])
   const group = useRef<THREE.Group>(null!)
   const spin = useRef<THREE.Group>(null!)
   useFrame(() => {
     const t = sceneNow(t0)
-    const sq = squash(t)
-    group.current.position.set(0, ballY(t), 0)
+    const sq = squash(t, springy)
+    group.current.position.set(0, ballY(t, springy), 0)
     group.current.scale.set(2 - sq, sq, 2 - sq)
     spin.current.rotation.y = (spinAngle(t) * Math.PI) / 180
   })
@@ -162,6 +167,7 @@ function StandInBall({ t0 }: Clock0) {
     </group>
   )
 }
+
 
 // ── The check: 2E's exact check, drawn at the badge's center ─────────────
 function BigCheck({ at }: { at: number }) {
@@ -306,10 +312,17 @@ function Badge({ colors, t0, reduced }: { colors: string[]; t0: number; reduced:
 }
 
 // ── The hero ─────────────────────────────────────────────────────────────
-export function BallCelebration({ glowColors }: { glowColors: string[] }) {
+export function BallCelebration({
+  glowColors,
+  variant = 'make',
+}: {
+  glowColors: string[]
+  variant?: BallVariant
+}) {
   const reduced = useReducedMotion() ?? false
+  const springy = variant === 'basketball'
   const t0 = useMemo(() => performance.now(), [])
-  const { canvasRef, failed } = useSplineBall(t0, !reduced)
+  const { canvasRef, failed } = useSplineBall(t0, !reduced, springy)
 
   // Reduced motion: the resting badge, no act.
   if (reduced) {
@@ -364,7 +377,9 @@ export function BallCelebration({ glowColors }: { glowColors: string[] }) {
           },
         }}
       >
-        {/* The ball — Spline's renderer, the editor's exact materials. */}
+        {/* The ball — Spline's renderer, the editor's exact materials.
+            The basketball variant's leather lives IN the Spline scene;
+            only the clock under it is springier. */}
         <div
           className="absolute inset-0"
           style={{
@@ -387,7 +402,7 @@ export function BallCelebration({ glowColors }: { glowColors: string[] }) {
             <ambientLight intensity={0.7} />
             <directionalLight position={[-3, 4.5, 5.5]} intensity={2.4} color="#cdd6ff" />
             <pointLight position={[1.8, 3.2, -3.5]} intensity={26} color="#6f8fff" />
-            <StandInBall t0={t0} />
+            <StandInBall t0={t0} springy={springy} />
           </Canvas>
         )}
       </motion.div>

@@ -159,13 +159,16 @@ export function FlightRoute({
   fromCode,
   toCode,
   reduced,
+  offset = 0,
 }: {
   fromCode: string
   toCode: string
   /** Reduced motion: the route is simply there, already flown. */
   reduced: boolean
+  /** Shifts every beat by this many seconds (9I's establishing hold). */
+  offset?: number
 }) {
-  const land = reduced ? undefined : T.depart + T.flightDur * LAND
+  const land = reduced ? undefined : offset + T.depart + T.flightDur * LAND
 
   // 0 → 1 over the flight. Drives the flown line directly, and the plane
   // through the path geometry below.
@@ -195,12 +198,12 @@ export function FlightRoute({
   useEffect(() => {
     if (reduced) return
     const controls = animate(progress, 1, {
-      delay: T.depart,
+      delay: offset + T.depart,
       duration: T.flightDur,
       ease: FLIGHT_EASE,
     })
     return () => controls.stop()
-  }, [progress, reduced])
+  }, [progress, reduced, offset])
 
   return (
     <motion.div
@@ -208,7 +211,7 @@ export function FlightRoute({
       aria-hidden="true"
       initial={{ opacity: reduced ? SETTLED : 1 }}
       animate={{ opacity: SETTLED }}
-      transition={{ delay: FLIGHT_LAND + 0.3, duration: 0.7, ease: 'easeOut' }}
+      transition={{ delay: offset + FLIGHT_LAND + 0.3, duration: 0.7, ease: 'easeOut' }}
     >
       <svg
         viewBox={`0 0 ${GLASS_W} ${GLASS_H}`}
@@ -223,7 +226,7 @@ export function FlightRoute({
           stroke={TRACK}
           strokeWidth={LINE}
           strokeLinecap="round"
-          {...fadeIn(T.routeIn, 0.6)}
+          {...fadeIn(offset + T.routeIn, 0.6)}
         />
         {/* The flown route, bright, keeping pace with the plane. */}
         <motion.path
@@ -233,12 +236,12 @@ export function FlightRoute({
           strokeLinecap="round"
           style={{ pathLength: progress, filter: 'drop-shadow(0 0 3px rgba(255,255,255,0.6))' }}
         />
-        <Dot x={FROM.x} y={FROM.y} delay={T.routeIn} />
-        <Dot x={TO.x} y={TO.y} delay={T.routeIn + 0.2} landAt={land} />
-        <Code x={FROM.x + CODE_DX} y={FROM.y + CODE_DY} delay={T.routeIn + 0.05}>
+        <Dot x={FROM.x} y={FROM.y} delay={offset + T.routeIn} />
+        <Dot x={TO.x} y={TO.y} delay={offset + T.routeIn + 0.2} landAt={land} />
+        <Code x={FROM.x + CODE_DX} y={FROM.y + CODE_DY} delay={offset + T.routeIn + 0.05}>
           {fromCode}
         </Code>
-        <Code x={TO.x - CODE_DX} y={TO.y + CODE_DY} delay={T.routeIn + 0.25} landAt={land}>
+        <Code x={TO.x - CODE_DX} y={TO.y + CODE_DY} delay={offset + T.routeIn + 0.25} landAt={land}>
           {toCode}
         </Code>
       </svg>

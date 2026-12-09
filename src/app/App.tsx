@@ -1,6 +1,9 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { AltitudeHome } from '../components/home/AltitudeHome'
+import { ChatFeedbackEcho } from '../components/chatfeedback/ChatFeedbackEcho'
+import { ChatFeedbackStage } from '../components/chatfeedback/ChatFeedbackStage'
+import { ChatSuggestionStage } from '../components/chatfeedback/ChatSuggestionStage'
 import { MobileAppShell } from '../components/shell/MobileAppShell'
 import { RECEIPT_DOCK_SUGGESTIONS } from '../components/receipt/dockSuggestions'
 import { ReservationReceipt as ReceiptReservationReceipt } from '../components/receipt/ReservationReceipt'
@@ -16,21 +19,34 @@ import { FlightBookingView } from '../components/transaction/FlightBookingView'
 import { FlightsView } from '../components/transaction/FlightsView'
 import { GameTicketReceipt } from '../components/transaction/GameTicketReceipt'
 import { StayBookingReceipt } from '../components/transaction/StayBookingReceipt'
+import { CelebrationReplay } from '../components/transaction/CelebrationReplay'
+import { RestaurantCelebrationLab } from '../components/transaction/RestaurantCelebrationLab'
+import { StayKeycard } from '../components/transaction/StayKeycard'
 import { MatchStyleProvider } from '../components/transaction/MatchRing'
 import { ReservationProvider } from '../components/transaction/reservationFlow'
 import { SportsView } from '../components/transaction/SportsView'
 import { StaysView } from '../components/transaction/StaysView'
 import { TransactionView } from '../components/transaction/TransactionView'
 import { AtomSplash } from '../components/voice/AtomSplash'
+import { AtomCharacterSplash } from '../components/atom/AtomCharacterSplash'
+import { AtomGooSplash } from '../components/atom/AtomGooSplash'
+import { AtomHero } from '../components/atom/AtomHero'
+import { AtomLogoReveal } from '../components/atom/AtomLogoReveal'
+import { AtomPlayground } from '../components/atom/AtomPlayground'
+import { AtomCharacterPicker } from '../components/atom/atomCharacters'
+import { AtomBotMaker } from '../components/atom/AtomBotMaker'
 import { EmptyState } from '../components/voice/EmptyState'
 import { GooLoader } from '../components/voice/GooLoader'
 import { GooLoaderGooey } from '../components/voice/GooLoaderGooey'
 import { GooLoaderRelay } from '../components/voice/GooLoaderRelay'
 import { HomeStates } from '../components/voice/HomeStates'
+import { ProjectGrid5B } from '../components/home/ProjectGrid5B'
 import { ProjectGridHome } from '../components/home/ProjectGridHome'
 import { SecretsDemoHome } from '../components/demo/SecretsDemoHome'
+import { SecretsDemoMenuHome } from '../components/demo/SecretsDemoMenuHome'
 import { MoodboardHome } from '../components/projects/MoodboardHome'
 import { VoiceControl } from '../components/voice/VoiceControl'
+import { StudioApp } from '../studio/StudioApp'
 
 /**
  * Prototype registry. Each entry renders the full screen content inside the
@@ -54,6 +70,16 @@ const PROTOTYPES: {
     label: 'Secrets Demo',
     ambient: 'composer',
     render: () => <SecretsDemoHome />,
+  },
+  {
+    // xx duplicated with 5E's header: the segmented Home/Board pill gives
+    // way to bare corner glyphs — the drawer handle top-left, and the
+    // four dots into the Board top-right (the X back out).
+    id: 'secrets-demo-menu',
+    tag: 'xy',
+    label: 'Secrets Demo (5E Menu)',
+    ambient: 'composer',
+    render: () => <SecretsDemoMenuHome />,
   },
   {
     id: 'empty-state',
@@ -202,6 +228,18 @@ const PROTOTYPES: {
     ),
   },
   {
+    // The stay-booking payment moment as a physical 3D scene, after
+    // Airbnb's card-into-terminal payment animation (60fps shot
+    // airbnb-3d-card-payment-animation) translated to the hotel domain:
+    // the terminal is a door-lock keycard reader, and the green light is
+    // both "paid" and "you're in". Plays on mount; Done replays.
+    id: 'transaction-2i',
+    tag: '2I',
+    label: 'Stay Keycard',
+    ambient: 'composer',
+    render: () => <StayKeycard />,
+  },
+  {
     // 1:1 fork of Transaction (components copied to src/components/receipt/)
     // — a sandbox to build on without touching the transaction prototype.
     id: 'receipt',
@@ -257,6 +295,18 @@ const PROTOTYPES: {
     render: () => <ReceiptGalleryTicket />,
   },
   {
+    // 4E's tickets at wallet scale — the Secrets demo with its wallet
+    // swapped for the shelf: one bundle per project or thread, a lens row
+    // that flattens them into a peek stack, and the trip-file fan behind
+    // each bundle. Opens on the wallet; the dock's X drops to the home,
+    // and the drawer's Wallet / Receipts row brings it back.
+    id: 'receipt-objects-4f',
+    tag: '4F',
+    label: 'Wallet Shelf',
+    ambient: 'composer',
+    render: () => <SecretsDemoHome wallet="shelf" />,
+  },
+  {
     // Projects as a moodboard — each active project is a collage cluster
     // (photos, title bubble, provider stickers) anchored by a sticky note
     // that keeps the tasks legible: open-count badge, top 2–3 inline,
@@ -272,6 +322,16 @@ const PROTOTYPES: {
     // MoodboardHome hosts its own VoiceControl — the board's tool notch
     // summons search into the dock's hint slot.
     render: () => <MoodboardHome />,
+  },
+  {
+    // 1:1 fork of 5C (Todo · Do · Decide) — copied to ProjectGrid5B.tsx
+    // so this slot can drift from 5C. Same three rooms under one pill,
+    // same ask-anything draft, same pill-to-chip morph.
+    id: 'project-grid-5b',
+    tag: '5B',
+    label: 'Todo · Do · Decide',
+    ambient: 'composer',
+    render: () => <ProjectGrid5B chrome="trio" draftVariant="ask" />,
   },
   {
     // Three rooms under one segmented pill — Todo (the board), Do (the
@@ -631,10 +691,281 @@ const PROTOTYPES: {
       </ReservationProvider>
     ),
   },
+  // End-of-transaction celebrations, stripped of the booking flow —
+  // each direction plays the moment on mount, and Done remounts it.
+  {
+    id: 'celebrations-9a',
+    tag: '9A',
+    label: 'Dining',
+    ambient: 'composer',
+    render: () => <CelebrationReplay kind="dining" />,
+  },
+  {
+    id: 'celebrations-9b',
+    tag: '9B',
+    label: 'Flight',
+    ambient: 'composer',
+    render: () => <CelebrationReplay kind="flight" />,
+  },
+  {
+    id: 'celebrations-9c',
+    tag: '9C',
+    label: 'Places',
+    ambient: 'composer',
+    render: () => <CelebrationReplay kind="places" />,
+  },
+  {
+    id: 'celebrations-9d',
+    tag: '9D',
+    label: 'Sports',
+    ambient: 'composer',
+    render: () => <CelebrationReplay kind="sports" />,
+  },
+  {
+    id: 'celebrations-9f',
+    tag: '9F',
+    label: 'Keycard',
+    ambient: 'composer',
+    render: () => <CelebrationReplay kind="keycard" />,
+  },
+  {
+    // The restaurant celebration lab: one home (9H's receipt), nine
+    // acts behind a dropdown beside the frame — the shipped Plate Drop
+    // and Cork Pop plus seven new directions (service bell, candle,
+    // cheers, wax seal, reserved card, match strike, napkin pull), each
+    // a simple domain object grounded in the space, with play resolving
+    // into the check-badge reveal.
+    id: 'celebrations-9g',
+    tag: '9G',
+    label: 'Restaurant Lab',
+    ambient: 'composer',
+    render: () => <RestaurantCelebrationLab />,
+  },
+  {
+    // A hotel booking, told as leaving home: a modern house on a round
+    // lawn turns and sinks through a hole in the floor, and a hotel
+    // turns and rises out of the same hole, seats facing front and a
+    // glow blooms behind it. The check draws above the roof, and "Booking
+    // confirmed" develops beneath. Both miniatures are photoreal
+    // renders seen front on, and the turn is a real turntable. Motion
+    // after Airbnb's mode-switching splash.
+    id: 'celebrations-9h',
+    tag: '9H',
+    label: 'Home to Hotel',
+    ambient: 'composer',
+    render: () => <CelebrationReplay kind="home-hotel" />,
+  },
+  {
+    // 9B with the destination behind the glass: the shade lifts on a
+    // photoreal aerial of the city the flight lands in (San Francisco for
+    // the demo route), slowly growing in the window — the approach — while
+    // the route flies and the check lands as in 9B.
+    id: 'celebrations-9i',
+    tag: '9I',
+    label: 'City Arrival',
+    ambient: 'composer',
+    render: () => <CelebrationReplay kind="flight-city" />,
+  },
+  {
+    // A booking, packed: a photoreal hard-shell carry-on in the
+    // provider's color (Expedia yellow, Hotels.com red…) rolls in from
+    // the right on its wheels and stands mid-screen; it comes ajar
+    // (real footage of the bag, recolored; its inside never shows),
+    // and a trip's worth of stuff streams in over it and drops into
+    // the slot; it closes, then draws down onto a coin that rises and
+    // flips into the check badge — shockwave, confetti — as "Booking confirmed" and the
+    // booking's rows develop beneath. Motion after Whatnot's splash;
+    // the provider dropdown sits beside the frame.
+    id: 'celebrations-9j',
+    tag: '9J',
+    label: 'Suitcase',
+    ambient: 'composer',
+    render: () => <CelebrationReplay kind="suitcase" />,
+  },
+  {
+    // 9I's three beats, for a hotel. Establish context: a hotel room
+    // door develops in, shut — room number, keycard reader showing red,
+    // light under the door. Delight: the reader goes green, the lever
+    // dips, and the door swings in on the room you just booked (the
+    // listing's own photo). Confirm: the doorway dims, the check lands,
+    // the provider's colors leak from behind the frame, and "Hotel
+    // booked" develops beneath. The hotel dropdown sits beside the frame.
+    id: 'celebrations-9k',
+    tag: '9K',
+    label: 'Room Arrival',
+    ambient: 'composer',
+    render: () => <CelebrationReplay kind="room-arrival" />,
+  },
+  {
+    // 9I's three beats, for a hotel — the hotel morning. Establish
+    // context: the whole surface is the room's glass, sheer linen drawn
+    // edge to edge, daylight glowing through it and a ghost of the view
+    // behind. Delight: a breeze stirs the folds and the sheers part from
+    // the top down as you go through them — the gap pure light, the
+    // view resolving out of it into the city you're going to (9I's
+    // aerials), its name set large over it. Confirm: the day dims, the
+    // name lifts to the top, the check lands where it was, and "Hotel
+    // booked" develops beneath. Provider and destination dropdowns sit beside the frame.
+    id: 'celebrations-9l',
+    tag: '9L',
+    label: 'Curtains',
+    ambient: 'composer',
+    render: () => <CelebrationReplay kind="curtains" />,
+  },
+  // Chat interactions — the agent's working moment isolated: the status chip
+  // that rides above the dock ("Understanding your request…" → "Creating a
+  // plan…" → "Working on it…") and the reply surface it resolves into.
+  // One scripted arc (tap the orb to ask; runs cycle through exchanges),
+  // four presentations of the chip → card handoff.
+  {
+    // The baseline: white frosted chip, dark card fades in on its own —
+    // the material jump this group exists to fix.
+    id: 'chat-feedback-10a',
+    tag: '10A',
+    label: 'Frost Swap',
+    ambient: 'composer',
+    render: () => <ChatFeedbackStage variant="frost" />,
+  },
+  {
+    // The chip wears the card's own ink; the card blooms out of it
+    // (scale 0.3 → 1 from a bottom-biased origin) so the pair reads as
+    // one object growing.
+    id: 'chat-feedback-10b',
+    tag: '10B',
+    label: 'Dark Bloom',
+    ambient: 'composer',
+    render: () => <ChatFeedbackStage variant="bloom" />,
+  },
+  {
+    // A true shared element: the ink chip IS the card — it stretches into
+    // the reply surface, radius and all.
+    id: 'chat-feedback-10c',
+    tag: '10C',
+    label: 'Chip Morph',
+    ambient: 'composer',
+    render: () => <ChatFeedbackStage variant="morph" />,
+  },
+  {
+    // The status never leaves the dock: the orb capsule stretches into a
+    // stadium carrying the copy, becomes the card for the reply, and folds
+    // back into the orb when the turn lands.
+    id: 'chat-feedback-10d',
+    tag: '10D',
+    label: 'In-Dock Status',
+    ambient: 'composer',
+    render: () => <ChatFeedbackStage variant="dock" />,
+  },
+  {
+    // Speech-recognition feedback on the decide view, where replies are
+    // ephemeral and there's no thread to echo the user's words: the heard
+    // utterance transcribes live into an ink pill above the dock, the pill
+    // morphs into the reply card, and the words stay pinned at its top
+    // ("Heard — …") while the answer streams beneath. The card melts and
+    // nothing lands — but you saw exactly what was understood.
+    id: 'chat-feedback-10e',
+    tag: '10E',
+    label: 'Utterance Echo',
+    ambient: 'composer',
+    render: () => <ChatFeedbackEcho />,
+  },
+  {
+    // The suggested-utterance experience isolated: the dock's resting hint
+    // cycles speakable prompts ("What's on this weekend?"); tap commits the
+    // showing one as if spoken, press-and-hold expands the full hand as the
+    // UtteranceDial (thumb stretches toward the drag, snaps row to row).
+    // The committed words run the 10-series arc — working chip, reply card,
+    // the turn landing in the thread.
+    id: 'chat-interactions-10f',
+    tag: '10F',
+    label: 'Suggested Utterances',
+    ambient: 'composer',
+    render: () => <ChatSuggestionStage variant="dial" />,
+  },
+  {
+    // 10F's utterances pattern mapped onto the trip file's notch control:
+    // a molded tab in the frame's right edge carries a suggestion spark and
+    // one dash per prompt. Press and hold — the prompts fan out of the
+    // notch as an ink picker panel (the ChatGPT intelligence picker's
+    // grammar): a white thumb stretches elastically toward the drag and
+    // snaps row to row; release commits. A bare tap opens the hand sticky;
+    // tap away folds it.
+    id: 'chat-interactions-10g',
+    tag: '10G',
+    label: 'Suggestion Notch',
+    ambient: 'composer',
+    render: () => <ChatSuggestionStage variant="edge" />,
+  },
+  // The Atom character — the assistant as a soft 3D being: one ivory
+  // body with a peach and a periwinkle satellite, rendered as a
+  // raymarched implicit surface (smooth unions — the masses truly
+  // merge and separate), driven by a spring-based motion rig
+  // (src/components/atom/atomRig.ts) shared across all four stages.
+  {
+    // The launch moment as the character's birth: Atom swells up from
+    // a dot on the dark field, satellites bud out on gooey necks, the
+    // eyes blink awake — then the field opens as a circular window
+    // onto the daylight hero.
+    id: 'atom-character-splash',
+    tag: '11A',
+    label: 'Splash',
+    ambient: 'composer',
+    render: () => <AtomCharacterSplash />,
+  },
+  {
+    // The identity stage: the character alone in its connected idle,
+    // wordmark beneath, light/dark toggle, drag-to-orbit camera.
+    id: 'atom-character-hero',
+    tag: '11B',
+    label: 'Hero',
+    ambient: 'composer',
+    render: () => <AtomHero />,
+  },
+  {
+    // The motion-design control room: every functional state and
+    // expression overlay, Connected/Separated/Dynamic shape modes, and
+    // the tuning sliders (connection, orbit speed, elasticity, speed).
+    id: 'atom-character-playground',
+    tag: '11C',
+    label: 'Playground',
+    ambient: 'composer',
+    render: () => <AtomPlayground />,
+  },
+  {
+    // The 2D atom mark births (6D's grammar), melts into goo circles,
+    // and the circles inflate into the 3D character — the logo and the
+    // being established as the same object.
+    id: 'atom-character-logo',
+    tag: '11D',
+    label: 'Logo Reveal',
+    ambient: 'composer',
+    render: () => <AtomLogoReveal />,
+  },
+  {
+    // 6D's splash arc spoken in the character's organic goo: the
+    // cluster births, melts to a ball, buds the A·T·O·M wordmark out
+    // and back, runs the 6A loader beat, dies to a dot, and the dot
+    // opens as the window onto the daylight hero.
+    id: 'atom-character-goo-splash',
+    tag: '11E',
+    label: 'Goo Splash',
+    ambient: 'composer',
+    render: () => <AtomGooSplash />,
+  },
+  {
+    // The designer-toy direction: a chunky vinyl robot assembled from
+    // swappable traits (body, finish, colors, face, mouth, topper) via
+    // the parts panel — every Shuffle a new adoptable.
+    id: 'atom-bot-maker',
+    tag: '11F',
+    label: 'Bot Maker',
+    ambient: 'composer',
+    render: () => <AtomBotMaker />,
+  },
 ]
 
 const GROUP_TITLES: Record<string, string> = {
   xx: 'Secrets Demo',
+  xy: 'Secrets Demo (5E Menu)',
   '1': 'Home',
   '2': 'Transaction',
   '3': 'Receipt',
@@ -643,6 +974,9 @@ const GROUP_TITLES: Record<string, string> = {
   '6': 'Goo Loader',
   '7': 'Match Scores',
   '8': 'List Result Variants',
+  '9': 'Celebrations',
+  '10': 'Chat Interactions',
+  '11': 'Atom Character',
 }
 
 /** Prototypes bucketed by the number in their tag, in registry order. */
@@ -734,11 +1068,19 @@ export function App() {
     setOpenGroups((open) => (open.includes(activeGroup) ? open : [...open, activeGroup]))
   }, [activeGroup])
 
+  // The Provider Experience Studio is a desktop app — it renders full-bleed
+  // outside the phone shell and the prototype switcher.
+  if (activeId === 'studio') return <StudioApp />
+
   return (
     <>
       <MobileAppShell key={active.id} ambient={active.ambient}>
         {active.render()}
       </MobileAppShell>
+
+      {/* Character switcher — harness chrome for the rig-driven Atom
+          prototypes (the Bot Maker has its own parts panel). */}
+      {activeGroup === '11' && active.tag !== '11F' && <AtomCharacterPicker />}
 
       {/* Table of contents — prototype switcher beside the frame. */}
       <nav
@@ -749,6 +1091,14 @@ export function App() {
           Prototypes
         </p>
         <ol className="flex max-h-[80vh] flex-col gap-1.5 overflow-y-auto">
+          <li>
+            <a
+              href="#studio"
+              className="text-[13px] text-ink-tertiary transition-colors duration-150 hover:text-ink-secondary"
+            >
+              ★ Provider Experience Studio
+            </a>
+          </li>
           {PROTOTYPE_GROUPS.map(({ number, items }) => {
             const title = GROUP_TITLES[number] ?? number
             const isOpen = openGroups.includes(number)
