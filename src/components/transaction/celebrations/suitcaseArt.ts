@@ -12,7 +12,7 @@
  *
  * Everything is cached: the packing once, the case per shell color.
  */
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 
 /**
  * The case is footage, not a still: a ribbed hard-shell carry-on
@@ -393,6 +393,18 @@ function loadItems() {
   return itemsPromise
 }
 
+const frameCache = new Map<string, Promise<ImageBitmap[]>>()
+
+/** The bag's frames for one shell color, cut once and kept. */
+export function loadSuitcaseFrames(color: string): Promise<ImageBitmap[]> {
+  let frames = frameCache.get(color)
+  if (!frames) {
+    frames = loadFrames(hexToHsv(color))
+    frameCache.set(color, frames)
+  }
+  return frames
+}
+
 const artCache = new Map<string, Promise<SuitcaseArt>>()
 
 /** The finished pieces for one shell color. */
@@ -400,7 +412,7 @@ export function loadSuitcaseArt(color: string): Promise<SuitcaseArt> {
   let art = artCache.get(color)
   if (!art) {
     art = (async () => {
-      const [items, frames] = await Promise.all([loadItems(), loadFrames(hexToHsv(color))])
+      const [items, frames] = await Promise.all([loadItems(), loadSuitcaseFrames(color)])
       const art: SuitcaseArt = { frames, items }
       // Decode the packing now, so no piece hitches the first time it
       // is painted mid-run.
@@ -431,4 +443,167 @@ export function useSuitcaseArt(color: string): SuitcaseArt | null {
     }
   }, [color])
   return state?.color === color ? state.art : null
+}
+
+/**
+ * 9M's art, on top of 9J's: the bag's frames on their own, and any
+ * piece of packing by name (the trip decides which).
+ */
+
+/** A piece of packing, cut out: its picture, and its height over its
+    width. */
+export type Piece = { src: string; ratio: number }
+
+const pieceCache = new Map<string, Promise<Piece>>()
+
+/** One piece of packing — public/suitcase/<id>.jpg, shot on black. */
+export function loadPiece(id: string): Promise<Piece> {
+  let piece = pieceCache.get(id)
+  if (!piece) {
+    piece = (async () => {
+      const img = await load(`/suitcase/${id}.jpg`)
+      const { canvas, box } = matte(
+        img,
+        0,
+        0,
+        img.naturalWidth,
+        img.naturalHeight,
+        undefined,
+        (SEE_THROUGH as ReadonlySet<string>).has(id),
+      )
+      const pad = 6
+      const sx = Math.max(0, box[0] - pad)
+      const sy = Math.max(0, box[1] - pad)
+      const sw = Math.min(canvas.width, box[2] + pad) - sx
+      const sh = Math.min(canvas.height, box[3] + pad) - sy
+      const k = ITEM_MAX / Math.max(sw, sh)
+      const src = await cut(canvas, sx, sy, sw, sh, sw * k, sh * k)
+      // Decoded now, so it does not hitch the first time it is painted.
+      const shown = new Image()
+      shown.src = src
+      await shown.decode().catch(() => undefined)
+      return { src, ratio: sh / sw }
+    })()
+    pieceCache.set(id, piece)
+  }
+  return piece
+}
+
+/** Everything 9M's run needs, or null while any of it is being
+    prepared: the bag in one color, and the named pieces. */
+export type SuitcaseTripArt = {
+  frames: ImageBitmap[]
+  pieces: Record<string, Piece>
+}
+
+export function useSuitcaseTripArt(color: string, ids: readonly string[]): SuitcaseTripArt | null {
+  const key = `${color}|${ids.join(',')}`
+  const [state, setState] = useState<{ key: string; art: SuitcaseTripArt } | null>(null)
+  useEffect(() => {
+    let live = true
+    const names = key.split('|')[1].split(',')
+    Promise.all([loadSuitcaseFrames(color), Promise.all(names.map(loadPiece))]).then(([frames, cut]) => {
+      if (!live) return
+      const pieces = Object.fromEntries(names.map((id, i) => [id, cut[i]]))
+      setState({ key, art: { frames, pieces } })
+    })
+    return () => {
+      live = false
+    }
+  }, [color, key])
+  return state?.key === key ? state.art : null
+}
+
+/**
+ * 9O's art, on top of 9M's: the shut bag turning into a check mark made
+ * of its own shell. It is footage too — one take that starts on the
+ * bag's shut frame and ends on the check — so the bag melts and folds
+ * into the check rather than fading to it. Its frames are laid out in a
+ * sheet like the bag's; the last one is the check's still, which the
+ * take ends on.
+ */
+const MORPH_SRC = '/suitcase/morph-frames.jpg'
+const MORPH = { cols: 7, count: 37, w: 560, h: 628 }
+/** One frame's backing store. */
+export const MORPH_PX = { w: MORPH.w, h: MORPH.h } as const
+/** Where a frame sits in the case's box, display px. The take is the
+    bag's own shot, a little taller: 0.8 of the footage's px. */
+export const MORPH_BOX = {
+  left: 182.5 * CASE_SCALE,
+  top: 15 * CASE_SCALE,
+  w: (MORPH.w / 0.8) * CASE_SCALE,
+  h: (MORPH.h / 0.8) * CASE_SCALE,
+} as const
+/**
+ * How far through the change each frame is, 0 (the shut bag) … 1 (the
+ * check). The sheet has every frame of the take's quick middle and
+ * fewer of its slow ends.
+ */
+export const MORPH_AT = [
+  0, 0.037, 0.0741, 0.1111, 0.1296, 0.1481, 0.1667, 0.1852, 0.2037, 0.2222, 0.2407, 0.2593, 0.2778,
+  0.2963, 0.3148, 0.3333, 0.3519, 0.3704, 0.3889, 0.4074, 0.4259, 0.4444, 0.463, 0.4815, 0.5,
+  0.5185, 0.537, 0.5556, 0.5741, 0.5926, 0.6296, 0.6667, 0.7037, 0.7407, 0.7963, 0.8889, 1,
+] as const
+
+export type SuitcaseMorph = {
+  /** The bag becoming the check: the shut bag first, the check last. */
+  frames: ImageBitmap[]
+  /** The check on its own, as a picture — the shape of its shine. */
+  check: string
+}
+
+let morphSheet: Promise<HTMLImageElement> | null = null
+
+async function loadMorph(tint: [number, number, number]): Promise<SuitcaseMorph> {
+  morphSheet ??= load(MORPH_SRC)
+  const sheet = await morphSheet
+  const frames: ImageBitmap[] = []
+  let check = ''
+  for (let i = 0; i < MORPH.count; i++) {
+    const { canvas } = matte(
+      sheet,
+      (i % MORPH.cols) * MORPH.w,
+      Math.floor(i / MORPH.cols) * MORPH.h,
+      MORPH.w,
+      MORPH.h,
+      tint,
+      false,
+      FRAME_KEY,
+      true,
+    )
+    frames.push(await createImageBitmap(canvas))
+    if (i === MORPH.count - 1) check = await toUrl(canvas)
+    if (i % 3 === 2) await new Promise((r) => window.setTimeout(r))
+  }
+  return { frames, check }
+}
+
+/** Only the last color asked for is kept: the frames are big. */
+let morphKept: { color: string; morph: Promise<SuitcaseMorph> } | null = null
+
+export function loadSuitcaseMorph(color: string): Promise<SuitcaseMorph> {
+  if (morphKept?.color !== color) morphKept = { color, morph: loadMorph(hexToHsv(color)) }
+  return morphKept.morph
+}
+
+/** Everything 9O's run needs, or null while any of it is being
+    prepared: 9M's art, and the bag becoming the check. */
+export type SuitcaseMorphArt = SuitcaseTripArt & { morph: SuitcaseMorph }
+
+export function useSuitcaseMorphArt(color: string, ids: readonly string[]): SuitcaseMorphArt | null {
+  const trip = useSuitcaseTripArt(color, ids)
+  const [state, setState] = useState<{ color: string; morph: SuitcaseMorph } | null>(null)
+  useEffect(() => {
+    let live = true
+    loadSuitcaseMorph(color).then((morph) => {
+      if (live) setState({ color, morph })
+    })
+    return () => {
+      live = false
+    }
+  }, [color])
+  return useMemo(
+    () => (trip && state?.color === color ? { ...trip, morph: state.morph } : null),
+    [trip, state, color],
+  )
 }

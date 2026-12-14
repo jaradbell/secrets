@@ -783,6 +783,52 @@ const PROTOTYPES: {
     render: () => <CelebrationReplay kind="suitcase" />,
   },
   {
+    // 9J with one continuous ending, and the bag never leaves. The
+    // packing is the trip's (a beach week's sandals, a ski trip's
+    // goggles, a city break's umbrella) and as much as its length
+    // calls for. From the moment the bag comes ajar the camera creeps
+    // in; as the bag shuts the creep becomes a rush, in on the shell
+    // until the provider's color is the whole screen. The check draws
+    // on the color, big; then the color draws in to a disc and seats
+    // itself as the badge while the receipt develops around it.
+    // Provider, Trip and Nights are in the harness chrome.
+    id: 'celebrations-9m',
+    tag: '9M',
+    label: 'Suitcase · Flood',
+    ambient: 'composer',
+    render: () => <CelebrationReplay kind="suitcase-flood" />,
+  },
+  {
+    // The Whatnot splash, with the suitcase where the logo is. The
+    // screen is the provider's color, flat, and the bag stands in the
+    // middle of it in the same color. The trip's things whirl in
+    // around it along one spiral (under the bag, up its side, over its
+    // top) and drop in. The bag shuts and is the one thing that
+    // carries over: it draws in and rises to the top of the receipt as
+    // the color lifts off the screen, and stays there with a check on
+    // its corner. Provider, Trip and Nights are in the harness chrome.
+    id: 'celebrations-9n',
+    tag: '9N',
+    label: 'Suitcase · Splash',
+    ambient: 'composer',
+    render: () => <CelebrationReplay kind="suitcase-splash" />,
+  },
+  {
+    // 9N, duplicated, with two changes. The trip's things come at the
+    // bag from beyond every edge of the screen at once (top, sides,
+    // corners, below), each on its own way round to the slot, timed to
+    // land one after another. And there is no badge or drawn tick: the
+    // shut bag melts and folds into a check mark made of its own ribbed
+    // shell (footage, like the bag) in a bloom of light and a scatter
+    // of glints, rising to the top of the receipt as it changes while
+    // the color lifts off the screen. Light runs across it at rest.
+    id: 'celebrations-9o',
+    tag: '9O',
+    label: 'Suitcase · Morph',
+    ambient: 'composer',
+    render: () => <CelebrationReplay kind="suitcase-morph" />,
+  },
+  {
     // 9I's three beats, for a hotel. Establish context: a hotel room
     // door develops in, shut — room number, keycard reader showing red,
     // light under the door. Delight: the reader goes green, the lever

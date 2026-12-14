@@ -4,7 +4,7 @@
  * demo booking already filled, and Done remounts it so the moment
  * plays again. No draft, no checkout, no thread.
  */
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { BallVariant } from './celebrations/BallCelebration'
 import { CurtainReceipt } from './CurtainReceipt'
@@ -19,8 +19,22 @@ import { ROOM_BOOKINGS } from './roomArrivalData'
 import { StayBookingReceipt } from './StayBookingReceipt'
 import { StayKeycard } from './StayKeycard'
 import { SuitcaseReceipt } from './SuitcaseReceipt'
-import { useSuitcaseArt } from './celebrations/suitcaseArt'
+import { SuitcaseFloodReceipt } from './SuitcaseFloodReceipt'
+import { SuitcaseMorphReceipt } from './SuitcaseMorphReceipt'
+import { SuitcaseSplashReceipt } from './SuitcaseSplashReceipt'
+import {
+  useSuitcaseArt,
+  useSuitcaseMorphArt,
+  useSuitcaseTripArt,
+} from './celebrations/suitcaseArt'
 import { SUITCASE_PROVIDERS } from './suitcaseData'
+import {
+  SUITCASE_NIGHTS,
+  SUITCASE_TRIPS,
+  fullPiecesFor,
+  piecesFor,
+  tripBooking,
+} from './suitcaseTrips'
 import { PlateReceipt } from './PlateReceipt'
 import { WineReceipt } from './WineReceipt'
 import { FLIGHT_CITIES } from './flightCityData'
@@ -38,6 +52,9 @@ export type CelebrationKind =
   | 'stays'
   | 'keycard'
   | 'suitcase'
+  | 'suitcase-flood'
+  | 'suitcase-splash'
+  | 'suitcase-morph'
   | 'home-hotel'
   | 'room-arrival'
   | 'curtains'
@@ -265,6 +282,153 @@ function SuitcaseReplay() {
 }
 
 /**
+ * The trip-packed suitcase stages — 9M (the flood ending) and 9N (the
+ * splash): the receipt plus provider, trip and nights dropdowns in the
+ * harness chrome. The provider colors the bag and the screen; the trip
+ * decides what is packed (and the stay); the nights decide how much of
+ * it, and the dates and the total. Any of them remounts the receipt so the run plays from
+ * the top — once that color's bag and that trip's pieces are cut.
+ */
+function SuitcaseTripReplay({ ending }: { ending: 'flood' | 'splash' }) {
+  const Receipt = ending === 'flood' ? SuitcaseFloodReceipt : SuitcaseSplashReceipt
+  const [tick, setTick] = useState(0)
+  const [provider, setProvider] = useState(SUITCASE_PROVIDERS[0])
+  const [trip, setTrip] = useState(SUITCASE_TRIPS[0])
+  const [nights, setNights] = useState<number>(SUITCASE_NIGHTS[1])
+  const booking = useMemo(() => tripBooking(trip, nights), [trip, nights])
+  const ids = useMemo(() => booking.packing.map((p) => p.id), [booking])
+  const art = useSuitcaseTripArt(provider.shell, ids)
+  return (
+    <div className="relative flex min-h-0 flex-1">
+      {art && (
+        <Receipt
+          key={`${provider.id}-${trip.id}-${nights}-${tick}`}
+          provider={provider}
+          trip={booking}
+          art={art}
+          onDone={() => setTick((n) => n + 1)}
+        />
+      )}
+      {/* Three controls: stacked, so they stay clear of the device frame. */}
+      {createPortal(
+        <div className="fixed bottom-10 right-10 z-20 flex flex-col items-end gap-4">
+          <HarnessSelect
+            id="celebration-suitcase-provider"
+            label="Provider"
+            value={provider.id}
+            options={SUITCASE_PROVIDERS.map((p) => ({ value: p.id, label: p.name }))}
+            onChange={(id) => {
+              const next = SUITCASE_PROVIDERS.find((p) => p.id === id)
+              if (!next) return
+              setProvider(next)
+              setTick((n) => n + 1)
+            }}
+          />
+          <HarnessSelect
+            id="celebration-suitcase-trip"
+            label="Trip"
+            value={trip.id}
+            options={SUITCASE_TRIPS.map((t) => ({ value: t.id, label: t.name }))}
+            onChange={(id) => {
+              const next = SUITCASE_TRIPS.find((t) => t.id === id)
+              if (!next) return
+              setTrip(next)
+              setTick((n) => n + 1)
+            }}
+          />
+          <HarnessSelect
+            id="celebration-suitcase-nights"
+            label="Nights"
+            value={String(nights)}
+            options={SUITCASE_NIGHTS.map((n) => ({
+              value: String(n),
+              label: `${n} nights · ${piecesFor(n)} things`,
+            }))}
+            onChange={(n) => {
+              setNights(Number(n))
+              setTick((k) => k + 1)
+            }}
+          />
+        </div>,
+        document.body,
+      )}
+    </div>
+  )
+}
+
+/**
+ * 9O — the trip-packed suitcase that becomes the check. The same three
+ * dropdowns as 9M and 9N, but the bag is packed full (the trip's extras
+ * too); its art is theirs plus the footage of the bag turning into the
+ * check, cut in the provider's color.
+ */
+function SuitcaseMorphReplay() {
+  const [tick, setTick] = useState(0)
+  const [provider, setProvider] = useState(SUITCASE_PROVIDERS[0])
+  const [trip, setTrip] = useState(SUITCASE_TRIPS[0])
+  const [nights, setNights] = useState<number>(SUITCASE_NIGHTS[1])
+  const booking = useMemo(() => tripBooking(trip, nights, true), [trip, nights])
+  const ids = useMemo(() => booking.packing.map((p) => p.id), [booking])
+  const art = useSuitcaseMorphArt(provider.shell, ids)
+  return (
+    <div className="relative flex min-h-0 flex-1">
+      {art && (
+        <SuitcaseMorphReceipt
+          key={`${provider.id}-${trip.id}-${nights}-${tick}`}
+          provider={provider}
+          trip={booking}
+          art={art}
+          onDone={() => setTick((n) => n + 1)}
+        />
+      )}
+      {/* Three controls: stacked, so they stay clear of the device frame. */}
+      {createPortal(
+        <div className="fixed bottom-10 right-10 z-20 flex flex-col items-end gap-4">
+          <HarnessSelect
+            id="celebration-suitcase-provider"
+            label="Provider"
+            value={provider.id}
+            options={SUITCASE_PROVIDERS.map((p) => ({ value: p.id, label: p.name }))}
+            onChange={(id) => {
+              const next = SUITCASE_PROVIDERS.find((p) => p.id === id)
+              if (!next) return
+              setProvider(next)
+              setTick((n) => n + 1)
+            }}
+          />
+          <HarnessSelect
+            id="celebration-suitcase-trip"
+            label="Trip"
+            value={trip.id}
+            options={SUITCASE_TRIPS.map((t) => ({ value: t.id, label: t.name }))}
+            onChange={(id) => {
+              const next = SUITCASE_TRIPS.find((t) => t.id === id)
+              if (!next) return
+              setTrip(next)
+              setTick((n) => n + 1)
+            }}
+          />
+          <HarnessSelect
+            id="celebration-suitcase-nights"
+            label="Nights"
+            value={String(nights)}
+            options={SUITCASE_NIGHTS.map((n) => ({
+              value: String(n),
+              label: `${n} nights · ${fullPiecesFor(n)} things`,
+            }))}
+            onChange={(n) => {
+              setNights(Number(n))
+              setTick((k) => k + 1)
+            }}
+          />
+        </div>,
+        document.body,
+      )}
+    </div>
+  )
+}
+
+/**
  * The room-arrival stage: 9K's hotel door plus a hotel dropdown in the
  * harness chrome. The hotel swaps what's behind the door (that listing's
  * photo), the number on it, the provider glow and the booking; switching
@@ -373,6 +537,9 @@ export function CelebrationReplay({ kind }: { kind: CelebrationKind }) {
   if (kind === 'flight-city') return <FlightCityReplay />
   if (kind === 'room-arrival') return <RoomArrivalReplay />
   if (kind === 'suitcase') return <SuitcaseReplay />
+  if (kind === 'suitcase-flood') return <SuitcaseTripReplay ending="flood" />
+  if (kind === 'suitcase-splash') return <SuitcaseTripReplay ending="splash" />
+  if (kind === 'suitcase-morph') return <SuitcaseMorphReplay />
 
   const receipt =
     kind === 'dining' ? (
